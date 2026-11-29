@@ -1,6 +1,6 @@
 /* 반응속도로 지연·지터 재기: design B (차분한 야간 무대). Big screen .rx-*, phone .rxp-*.
-   Colors: CSS variables only. B tokens come from core.css (_work/DESIGN_SYSTEM_B.md); the var() fallbacks below are
-   the same B values, used only until core.css carries them. Team color arrives as --tc/--tink. */
+   Colors: CSS variables only, from core.css (B tokens: --bg, --bg-stage, --glass, --glass-line, --ink, --mute, --dim,
+   --gold, --ok, --bad, --light) plus the team color --tc/--tink. The game roles below are names for those tokens. */
 :root {
   --rx-go: var(--ok);                                         /* green signal */
   --rx-stop: var(--bad);                                      /* red signal, false start */
@@ -8,22 +8,14 @@
   --rx-wrong: color-mix(in srgb, var(--gold) 45%, var(--bad)); /* pressed on red */
   --rx-best: var(--gold);                                     /* fastest of a trial, gap to round 1, winner */
   --rx-on: var(--bg);                                         /* text on a signal color */
-  --rx-glass: var(--glass, rgba(50, 60, 84, .55));
-  --rx-glass-line: var(--glass-line, rgba(247, 244, 238, .10));
-  --rx-light: var(--light, #FFF3E2);
-  --rx-stage: var(--bg-stage, #22283B);
 }
-
-/* ================= big screen: lobby (core workaround, see _work/core-requests-react.md) ================= */
-.lobby .ttl { font-size: 84px; overflow-wrap: normal; word-break: keep-all; }
-.lobby .qrcard img { width: 360px; height: 360px; }
 
 /* ================= shared pieces ================= */
 .rx-glass {
-  position: absolute; border-radius: 28px; --lit: 0; --lc: var(--tc, var(--rx-light));
-  background: linear-gradient(180deg, var(--rx-glass) 0%, color-mix(in srgb, var(--rx-glass) 78%, transparent) 100%);
+  position: absolute; border-radius: 28px; --lit: 0; --lc: var(--tc, var(--light));
+  background: linear-gradient(180deg, var(--glass) 0%, color-mix(in srgb, var(--glass) 78%, transparent) 100%);
   -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent), inset 0 0 0 1px var(--rx-glass-line), 0 40px 80px -36px color-mix(in srgb, var(--bg) 85%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent), inset 0 0 0 1px var(--glass-line), 0 40px 80px -36px color-mix(in srgb, var(--bg) 85%, transparent);
 }
 .rx-glass::before { /* the spotlight falling on the card's top */
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
@@ -39,26 +31,26 @@
 .rx-board { position: absolute; inset: 0; color: var(--ink); }
 
 /* signal light */
-.rx-pil { display: flex; flex-direction: column; align-items: center; padding: 30px 26px 26px; text-align: center; --lc: var(--rx-light); --lit: .5; }
+.rx-pil { display: flex; flex-direction: column; align-items: center; padding: 30px 26px 26px; text-align: center; --lc: var(--light); --lit: .5; }
 .rx-pil > .rx-label { align-self: stretch; }
 .rx-lamp { position: relative; width: 196px; height: 196px; margin-top: 18px; border-radius: 50%; flex: none;
   background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--ink) 10%, transparent), color-mix(in srgb, var(--bg) 70%, transparent) 72%);
-  box-shadow: inset 0 0 0 2px var(--rx-glass-line), inset 0 12px 30px color-mix(in srgb, var(--bg) 60%, transparent); }
+  box-shadow: inset 0 0 0 2px var(--glass-line), inset 0 12px 30px color-mix(in srgb, var(--bg) 60%, transparent); }
 .rx-lamp i { position: absolute; inset: 20px; border-radius: 50%; background: color-mix(in srgb, var(--dim) 35%, transparent); }
-.rx-pil[data-st="wait"] .rx-lamp i { background: radial-gradient(circle at 50% 40%, var(--rx-light) 0%, var(--rx-wait) 45%, color-mix(in srgb, var(--rx-wait) 55%, var(--bg)) 100%); box-shadow: 0 0 46px color-mix(in srgb, var(--rx-wait) 40%, transparent); }
+.rx-pil[data-st="wait"] .rx-lamp i { background: radial-gradient(circle at 50% 40%, var(--light) 0%, var(--rx-wait) 45%, color-mix(in srgb, var(--rx-wait) 55%, var(--bg)) 100%); box-shadow: 0 0 46px color-mix(in srgb, var(--rx-wait) 40%, transparent); }
 .rx-pil[data-st="go"], .rx-pil[data-st="stop"] { color: var(--rx-on); --lit: 0; }
 .rx-pil[data-st="go"] { background: var(--rx-go); }
 .rx-pil[data-st="stop"] { background: var(--rx-stop); }
-.rx-pil[data-st="go"] .rx-lamp i, .rx-pil[data-st="stop"] .rx-lamp i { background: radial-gradient(circle at 50% 40%, var(--rx-light) 0%, color-mix(in srgb, var(--rx-light) 70%, transparent) 55%, transparent 100%); box-shadow: 0 0 60px color-mix(in srgb, var(--rx-light) 60%, transparent); }
+.rx-pil[data-st="go"] .rx-lamp i, .rx-pil[data-st="stop"] .rx-lamp i { background: radial-gradient(circle at 50% 40%, var(--light) 0%, color-mix(in srgb, var(--light) 70%, transparent) 55%, transparent 100%); box-shadow: 0 0 60px color-mix(in srgb, var(--light) 60%, transparent); }
 .rx-pil[data-st="go"] .rx-label, .rx-pil[data-st="stop"] .rx-label, .rx-pil[data-st="go"] .rx-wsub, .rx-pil[data-st="stop"] .rx-wsub,
 .rx-pil[data-st="go"] .rx-tcap small, .rx-pil[data-st="stop"] .rx-tcap small { color: inherit; opacity: .75; }
 .rx-word { margin-top: 26px; font-size: 60px; font-weight: 900; letter-spacing: -.035em; line-height: 1; white-space: nowrap; }
 .rx-wsub { margin-top: 14px; min-height: 60px; font-size: 23px; font-weight: 600; line-height: 1.3; color: var(--mute); }
-.rx-sep { align-self: stretch; height: 1px; margin: 18px 0 22px; background: var(--rx-glass-line); }
+.rx-sep { align-self: stretch; height: 1px; margin: 18px 0 22px; background: var(--glass-line); }
 .rx-tcap { margin-top: 10px; font-size: 64px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
 .rx-tcap small { font-size: 30px; font-weight: 700; color: var(--mute); }
 .rx-pills { display: flex; gap: 10px; margin-top: 16px; }
-.rx-pills i { width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--rx-glass-line); }
+.rx-pills i { width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--glass-line); }
 .rx-pills i.grn { background: var(--rx-go); }
 .rx-pills i.red { background: var(--rx-stop); }
 .rx-pills i.cur { box-shadow: 0 0 0 3px var(--ink); }
@@ -84,7 +76,7 @@
 .rx-rbox::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: -8px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 80%, transparent), transparent); z-index: -1; }
 .rx-rbox .rx-rb { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--bg) 60%, transparent)); }
 .rx-rbox .rph { width: 78%; height: 78%; font-size: 34px; }
-.rx-rbox.dim .rx-rb { filter: saturate(.35) brightness(.72) drop-shadow(0 12px 12px color-mix(in srgb, var(--bg) 60%, transparent)); }
+.rx-rbox.dim .rx-rb { filter: brightness(.9) drop-shadow(0 12px 12px color-mix(in srgb, var(--bg) 60%, transparent)); }   /* the sleep picture is already dim */
 .rx-rbox.dim .rph { opacity: .55; }
 .rx-col { overflow: visible; }
 .rx-head { position: absolute; left: 22px; right: 22px; top: 20px; display: flex; align-items: center; justify-content: space-between; }
@@ -111,8 +103,8 @@
   box-shadow: 0 0 34px color-mix(in srgb, var(--tc) 16%, transparent); }
 .rx-band span { position: absolute; left: 12px; bottom: 3px; font-size: 17px; font-weight: 800; color: color-mix(in srgb, var(--tc) 55%, var(--ink)); }
 .rx-mean { position: absolute; left: 14px; right: 14px; top: 0; height: 0; opacity: 0; z-index: 3; }
-.rx-mean::before { content: ''; position: absolute; left: 0; right: 0; top: -1.5px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--rx-light) 14%, var(--rx-light) 86%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--rx-light) 55%, transparent); }
-.rx-pill { position: absolute; right: -2px; top: -14px; padding: 2px 8px; border-radius: 8px; font-size: 18px; font-weight: 800; color: var(--rx-on); background: var(--rx-light); white-space: nowrap; }
+.rx-mean::before { content: ''; position: absolute; left: 0; right: 0; top: -1.5px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--light) 14%, var(--light) 86%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--light) 55%, transparent); }
+.rx-pill { position: absolute; right: -2px; top: -14px; padding: 2px 8px; border-radius: 8px; font-size: 18px; font-weight: 800; color: var(--rx-on); background: var(--light); white-space: nowrap; }
 .rx-ghost { position: absolute; left: 14px; right: 14px; height: 0; border-top: 2px dashed color-mix(in srgb, var(--ink) 50%, transparent); display: none; z-index: 2; }
 .rx-ghost span { position: absolute; left: 0; bottom: 3px; font-size: 16px; font-weight: 700; color: var(--mute); white-space: nowrap; }
 .rx-gap { position: absolute; right: 34px; width: 0; border-left: 3px solid var(--rx-best); display: none; z-index: 2; }
@@ -120,7 +112,7 @@
 .rx-gap span { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 800; color: var(--rx-best); white-space: nowrap; }
 .rx-dots { position: absolute; inset: 0; z-index: 2; }
 .rx-dot { position: absolute; border-radius: 50%; transform-origin: 50% 100%;
-  background: radial-gradient(circle at 38% 34%, color-mix(in srgb, var(--rx-light) 70%, var(--tc)) 0%, var(--tc) 72%);
+  background: radial-gradient(circle at 38% 34%, color-mix(in srgb, var(--light) 70%, var(--tc)) 0%, var(--tc) 72%);
   box-shadow: 0 0 10px color-mix(in srgb, var(--tc) 55%, transparent); }
 .rx-dot.over { border-radius: 50% 50% 30% 30%; }
 .rx-dot.best { box-shadow: 0 0 0 3px var(--rx-best), 0 0 18px var(--rx-best); z-index: 2; }
@@ -133,8 +125,8 @@
 .rx-xtag.wrong { color: var(--rx-wrong); }
 
 /* intro card over the key visual */
-.rx-icard { position: absolute; left: 24px; right: 24px; bottom: 24px; height: 318px; border-radius: 28px; padding: 14px;
-  background: color-mix(in srgb, var(--bg) 70%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: inset 0 0 0 1px var(--rx-glass-line); }
+.rx-icard { position: absolute; left: 24px; right: 24px; top: 24px; height: 300px;   /* top: the key visual's robots stand at the bottom */ border-radius: 28px; padding: 14px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: inset 0 0 0 1px var(--glass-line); }
 .art.rx-nokv .rx-icard { top: 24px; height: auto; display: grid; place-items: center; background: transparent; box-shadow: none; backdrop-filter: none; }
 .rx-isvg { width: 100%; height: 100%; overflow: visible; font-family: var(--font); }
 .art.rx-nokv .rx-isvg { height: auto; }
@@ -142,8 +134,8 @@
 .rx-ib { font-size: 32px; font-weight: 900; fill: var(--ink); }
 .rx-is { font-size: 22px; font-weight: 700; fill: var(--mute); }
 .rx-iax { stroke: var(--dim); stroke-width: 3; }
-.rx-imean { stroke: var(--rx-light); stroke-width: 5; stroke-linecap: round; }
-.rx-ibox { fill: var(--rx-glass); stroke: var(--rx-glass-line); stroke-width: 2; }
+.rx-imean { stroke: var(--light); stroke-width: 5; stroke-linecap: round; }
+.rx-ibox { fill: var(--glass); stroke: var(--glass-line); stroke-width: 2; }
 .rx-iarr { stroke: var(--mute); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .rx-i-go { fill: var(--rx-go); }
 .rx-i-gold { fill: var(--rx-best); }
@@ -160,7 +152,7 @@
 .rx-rrow > .rx-rk, .rx-rrow > .rx-rn, .rx-rrow > .rx-rv { position: absolute; top: 50%; transform: translateY(-50%); }
 .rx-rk { font-size: 52px; font-weight: 800; letter-spacing: -.02em; color: var(--mute); line-height: 1; }
 .rx-rk small { font-size: 26px; margin-left: 2px; }
-.rx-tile { position: absolute; border-radius: 22px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--rx-glass-line); display: grid; place-items: center; overflow: hidden; }
+.rx-tile { position: absolute; border-radius: 22px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--glass-line); display: grid; place-items: center; overflow: hidden; }
 .rx-tile .rx-trb { width: 86%; height: 86%; object-fit: contain; }
 .rx-tile .rph { width: 66%; height: 66%; font-size: 30px; }
 .rx-rn { display: flex; align-items: center; gap: 12px; font-size: 46px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; line-height: 1; }
@@ -169,11 +161,11 @@
 .rx-sgrid { position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px) 0 0 / calc(100% / 6) 100%, color-mix(in srgb, var(--ink) 4%, transparent); }
 .rx-sband { position: absolute; top: 0; bottom: 0; border-radius: 10px; background: color-mix(in srgb, var(--tc) 24%, transparent); box-shadow: 0 0 26px color-mix(in srgb, var(--tc) 18%, transparent); }
 .rx-penz { position: absolute; top: 0; bottom: 0; border-radius: 0 8px 8px 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--rx-stop) 55%, transparent) 0 5px, transparent 5px 10px); }
-.rx-smean { position: absolute; top: -8px; bottom: -8px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--rx-light); box-shadow: 0 0 12px color-mix(in srgb, var(--rx-light) 55%, transparent); z-index: 2; }
+.rx-smean { position: absolute; top: -8px; bottom: -8px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--light); box-shadow: 0 0 12px color-mix(in srgb, var(--light) 55%, transparent); z-index: 2; }
 .rx-sghost { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 2px dashed color-mix(in srgb, var(--ink) 55%, transparent); }
 .rx-sghost span { position: absolute; top: calc(100% + 2px); left: 0; transform: translateX(-50%); font-size: 16px; font-weight: 700; color: var(--mute); white-space: nowrap; }
 .rx-sdots { position: absolute; inset: 0; }
-.rx-sdot { position: absolute; border-radius: 50%; background: radial-gradient(circle at 38% 34%, color-mix(in srgb, var(--rx-light) 70%, var(--tc)) 0%, var(--tc) 72%); box-shadow: 0 0 8px color-mix(in srgb, var(--tc) 50%, transparent); }
+.rx-sdot { position: absolute; border-radius: 50%; background: radial-gradient(circle at 38% 34%, color-mix(in srgb, var(--light) 70%, var(--tc)) 0%, var(--tc) 72%); box-shadow: 0 0 8px color-mix(in srgb, var(--tc) 50%, transparent); }
 .rx-rv { text-align: right; }
 .rx-rbig { display: inline-block; font-size: 64px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
 .rx-rbig small { font-size: 26px; font-weight: 700; color: var(--mute); margin-left: 3px; }
@@ -219,14 +211,14 @@
 .rx-pcard small { font-size: 20px; font-weight: 700; color: var(--mute); margin-left: 2px; }
 .rx-pcard.first { --lc: var(--gold); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 20%, transparent), inset 0 0 0 2px color-mix(in srgb, var(--gold) 85%, transparent), 0 0 60px -10px color-mix(in srgb, var(--gold) 35%, transparent); }
 .rx-pcard.first .rk, .rx-pcard.first .pt { color: var(--gold); }
-.rx-fr { left: 970px; top: 236px; width: 880px; padding: 32px 40px 30px; --lc: var(--rx-light); --lit: .5; }
+.rx-fr { left: 970px; top: 236px; width: 880px; padding: 32px 40px 30px; --lc: var(--light); --lit: .5; }
 .rx-frows { display: flex; flex-direction: column; gap: 22px; margin-top: 22px; }
 .rx-fhd { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; white-space: nowrap; }
 .rx-fhd .c { font-size: 30px; font-weight: 800; }
 .rx-fhd .n { font-size: 18px; font-weight: 700; color: var(--mute); }
 .rx-fhd .v { margin-left: auto; font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
 .rx-fhd .v small { font-size: 24px; font-weight: 700; color: var(--mute); margin-left: 3px; }
-.rx-ftrack { position: relative; width: 800px; height: 40px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px var(--rx-glass-line); }
+.rx-ftrack { position: relative; width: 800px; height: 40px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px var(--glass-line); }
 .rx-fbar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 10px; }
 .rx-frow.robot .rx-fbar { background: var(--rx-go); border-radius: 1px; min-width: 2px; }
 .rx-frow.robot .v { color: var(--rx-go); }
@@ -244,16 +236,16 @@
 /* ================= phone ================= */
 /* plain fallbacks come before color-mix() for browsers without it (iOS < 16.2) */
 .rxp { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: var(--bg); color: var(--ink); }
-.rxp-stage { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 60% at 50% 38%, var(--rx-stage) 0%, var(--bg) 70%); }
+.rxp-stage { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 60% at 50% 38%, var(--bg-stage) 0%, var(--bg) 70%); }
 .rxp-cone { position: absolute; left: 50%; top: -40px; width: 420px; height: 780px; margin-left: -210px; clip-path: polygon(44% 0, 56% 0, 96% 100%, 4% 100%); opacity: .5; filter: blur(16px);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rx-light) 32%, transparent) 0%, color-mix(in srgb, var(--tc, var(--rx-light)) 24%, transparent) 60%, transparent 100%); }
-.rxp-glass { position: relative; border-radius: 20px; background: var(--rx-glass); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent), inset 0 0 0 1px var(--rx-glass-line); }
+  background: linear-gradient(180deg, color-mix(in srgb, var(--light) 32%, transparent) 0%, color-mix(in srgb, var(--tc, var(--light)) 24%, transparent) 60%, transparent 100%); }
+.rxp-glass { position: relative; border-radius: 20px; background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent), inset 0 0 0 1px var(--glass-line); }
 .rxp-label { font-size: 13px; font-weight: 700; letter-spacing: .28em; color: var(--mute); white-space: nowrap; }
 .rxp-top { display: flex; justify-content: space-between; padding: 18px 22px 0; }
 .rxp-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 18px; pointer-events: none; }
-.rxp-lamp { width: 250px; height: 250px; border-radius: 50%; display: grid; place-items: center; background: var(--rx-glass); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
-  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 22%, transparent), inset 0 0 0 2px var(--rx-glass-line), 0 0 0 12px color-mix(in srgb, var(--rx-glass) 50%, transparent), 0 30px 60px -20px color-mix(in srgb, var(--bg) 90%, transparent); }
-.rxp[data-st="wait"] .rxp-lamp { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 22%, transparent), inset 0 0 0 2px var(--rx-wait), inset 0 0 40px color-mix(in srgb, var(--rx-wait) 28%, transparent), 0 0 0 12px color-mix(in srgb, var(--rx-glass) 50%, transparent); }
+.rxp-lamp { width: 250px; height: 250px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 22%, transparent), inset 0 0 0 2px var(--glass-line), 0 0 0 12px color-mix(in srgb, var(--glass) 50%, transparent), 0 30px 60px -20px color-mix(in srgb, var(--bg) 90%, transparent); }
+.rxp[data-st="wait"] .rxp-lamp { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 22%, transparent), inset 0 0 0 2px var(--rx-wait), inset 0 0 40px color-mix(in srgb, var(--rx-wait) 28%, transparent), 0 0 0 12px color-mix(in srgb, var(--glass) 50%, transparent); }
 .rxp-word { font-size: 38px; font-weight: 900; letter-spacing: -.03em; line-height: 1.1; padding: 0 16px; }
 .rxp-word.rxp-ms { font-size: 66px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rxp-word small { font-size: 24px; font-weight: 700; color: var(--mute); margin-left: 2px; letter-spacing: 0; }
@@ -267,10 +259,10 @@
 .rxp[data-st="go"] .rxp-lamp, .rxp[data-st="stop"] .rxp-lamp { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; width: auto; height: auto; }
 .rxp[data-st="go"] .rxp-word, .rxp[data-st="stop"] .rxp-word { font-size: 104px; }
 /* results of one trial */
-.rxp[data-st="res"][data-k="2"] .rxp-lamp, .rxp[data-st="res"][data-k="4"] .rxp-lamp { box-shadow: inset 0 0 0 3px var(--rx-stop), inset 0 0 46px color-mix(in srgb, var(--rx-stop) 30%, transparent), 0 0 0 12px color-mix(in srgb, var(--rx-glass) 50%, transparent); }
+.rxp[data-st="res"][data-k="2"] .rxp-lamp, .rxp[data-st="res"][data-k="4"] .rxp-lamp { box-shadow: inset 0 0 0 3px var(--rx-stop), inset 0 0 46px color-mix(in srgb, var(--rx-stop) 30%, transparent), 0 0 0 12px color-mix(in srgb, var(--glass) 50%, transparent); }
 .rxp[data-st="res"][data-k="2"] .rxp-word, .rxp[data-st="res"][data-k="4"] .rxp-word { color: var(--rx-stop); }
-.rxp[data-st="res"][data-k="5"] .rxp-lamp { box-shadow: inset 0 0 0 3px var(--rx-go), inset 0 0 46px color-mix(in srgb, var(--rx-go) 30%, transparent), 0 0 0 12px color-mix(in srgb, var(--rx-glass) 50%, transparent); }
-.rxp[data-st="res"][data-k="1"] .rxp-lamp { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 22%, transparent), inset 0 0 0 2px var(--tc, var(--ink)), inset 0 0 46px color-mix(in srgb, var(--tc, var(--ink)) 32%, transparent), 0 0 0 12px color-mix(in srgb, var(--rx-glass) 50%, transparent); }
+.rxp[data-st="res"][data-k="5"] .rxp-lamp { box-shadow: inset 0 0 0 3px var(--rx-go), inset 0 0 46px color-mix(in srgb, var(--rx-go) 30%, transparent), 0 0 0 12px color-mix(in srgb, var(--glass) 50%, transparent); }
+.rxp[data-st="res"][data-k="1"] .rxp-lamp { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 22%, transparent), inset 0 0 0 2px var(--tc, var(--ink)), inset 0 0 46px color-mix(in srgb, var(--tc, var(--ink)) 32%, transparent), 0 0 0 12px color-mix(in srgb, var(--glass) 50%, transparent); }
 .rxp-bot { padding: 0 18px 22px; padding-bottom: max(22px, env(safe-area-inset-bottom)); pointer-events: none; }
 .rxp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rxp-stat { padding: 12px 16px 12px; }
@@ -279,7 +271,7 @@
 .rxp-chipcard { margin-top: 10px; padding: 12px 14px 14px; }
 .rxp-chips { display: flex; gap: 5px; margin-top: 8px; }
 .rxp-chip { flex: 1 1 0; min-width: 0; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; font-weight: 800; color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--rx-glass-line); }
+  background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--glass-line); }
 .rxp-chip.cur { box-shadow: inset 0 0 0 2px var(--ink); }
 .rxp-chip.ok { background: var(--tc, var(--ink)); color: var(--tink, var(--bg)); box-shadow: none; }
 .rxp-chip.bad { background: var(--rx-stop); color: var(--rx-on); box-shadow: none; }

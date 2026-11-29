@@ -290,7 +290,7 @@ const View = {
   drawResult(el, m, ctx) {
     const rows = m.rows, n = rows.length, jit = m.metric === 'jit';
     const root = ctx.el('div', 'rx-res');   // 'dense' is added below when rows get short
-    const kicker = m.kicker || (m.practice ? '연습' : '');
+    const kicker = m.kicker || '';
     root.innerHTML = `<div class="rx-rhead"><div class="rx-label gold">${kicker}</div><h2>${esc(m.title)}</h2><div class="rx-rsub">${esc(m.sub)}</div></div>`;
     const extraH = m.key === 'r3' ? 84 : 0;
     const top = 330, bottom = 1080 - 44 - 40 - extraH;
@@ -403,7 +403,11 @@ const View = {
     const winAt = 0.3 + n * 0.3 + 0.1;
     tl.add(() => {
       ctx.sfx.play(m.practice ? 'point' : 'win', 0.9);
-      if (st) { st.level(rows[0].team, 1); st.focus(rows[0].team); }
+      if (st) {
+        st.level(rows[0].team, 1); st.focus(rows[0].team);
+        const v = rowEls[0] && rowEls[0].querySelector('.rx-rbig');
+        if (v && st.glow) st.glow(v, { color: cssVar('--gold'), k: 0.42 });
+      }
     }, winAt);
     const ax = root.querySelector('.rx-sax'), cmp = root.querySelector('.rx-cmp');
     tl.from([ax, cmp].filter(Boolean), { opacity: 0, y: 12, duration: 0.4 }, 0.4);
@@ -463,7 +467,11 @@ const View = {
     const winner = st[0];
     tl.add(() => {
       ctx.sfx.play('win');
-      if (stg && winner) { stg.level(winner.team, 1); stg.focus(winner.team); }
+      if (stg && winner) {
+        stg.level(winner.team, 1); stg.focus(winner.team);
+        const pt = root.querySelector('.rx-pcard.first .pt');
+        if (pt && stg.glow) stg.glow(pt, { color: cssVar('--gold'), k: 0.42 });
+      }
     }, 0.2 + order.length * 0.45);
     const R0 = 1.0;
     tl.from(right, { y: 40, opacity: 0, filter: 'blur(8px)', duration: 0.5, ease: 'power3.out', clearProps: 'filter' }, R0)

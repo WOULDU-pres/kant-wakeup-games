@@ -178,6 +178,7 @@ function drawChips(curJ, kind) {
 }
 
 export default {
+  meta: { goText: '시작', goColor: 'var(--gold)' },   // countdown word on the phone: not green, so it is not taken for the signal
   mountPlay(el, ctx) {
     const root = ctx.el('div', 'rxp');
     root.dataset.st = 'pre';

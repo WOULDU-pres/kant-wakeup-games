@@ -80,9 +80,13 @@ const ctx = {
   defaultResult, defaultFinal,
   send: (cmd, arg) => net.send({ t: 'ctl', cmd, arg }),
   // three.js stage: no-op defaults, replaced below by public/core/stage3d.js
-  stage: { spots() {}, level() {}, pulse() {}, particles() {}, focus() {}, mood() {}, flash() {}, glow() {}, unglow() {} },
+  stage: { spots() {}, level() {}, pulse() {}, particles() {}, focus() {}, mood() {}, flash() {}, glow() {}, unglow() {}, mode() { return null; }, onMode() {}, cycleMode() {} },
 };
-try { Object.assign(ctx.stage, createStage(stage, { teamColor: (id) => (team(id) || {}).color })); }
+// ?lite=1: 처음부터 가벼운 모드(블룸 끔, 노이즈 없음, 유리 블러 줄임)
+const LITE = ['1', 'true', 'on'].includes(params.get('lite'));
+// ?stage=off: 무대를 아예 만들지 않는다(비교·비상용). CSS 바탕만 남는다
+if (params.get('stage') === 'off') { const info = { name: 'off', label: '무대 끔', auto: false }; Object.assign(ctx.stage, { mode: () => info, onMode: (cb) => cb(info) }); }
+else try { Object.assign(ctx.stage, createStage(stage, { teamColor: (id) => (team(id) || {}).color, lite: LITE })); }
 catch (e) { console.warn('stage3d failed', e); }
 window.__ctx = ctx;
 
@@ -301,7 +305,7 @@ function buildIntro(L) {
   if (G.intro) G.intro(art, R, ctx);
   requestAnimationFrame(() => {
     const t = left.querySelector('.rtitle');
-    fitTitle(t, 900, 132, 96);
+    fitTitle(t, 840, 132, 96);
     let words = [t];
     if (window.SplitText) { try { words = SplitText.create(t, { type: 'words', mask: 'words' }).words; } catch {} }
     const tl = gsap.timeline();
@@ -442,7 +446,7 @@ function defaultResult(L, s, opts = {}) {
     // fit the rows into what is left of 1080px
     const top = stagePos(bars).y, ex = opts.extra ? opts.extra.offsetHeight + 18 : 0;
     const avail = 1080 - 56 - top - ex;
-    const rh = Math.max(76, Math.min(140, (avail - 14 * (n - 1)) / n));
+    const rh = Math.max(76, Math.min(156, (avail - 14 * (n - 1)) / n));
     bars.style.setProperty('--rh', rh.toFixed(0) + 'px');
     requestAnimationFrame(() => {
       ctx.stage.spots(rowsEl.map(b => spotUnder(b.querySelector('.robot, .rph'), Number(b.dataset.team), rh * 1.7)));
@@ -497,7 +501,7 @@ function defaultFinal(L, s) {
   }
   L.append(wrap);
   requestAnimationFrame(() => {
-    ctx.stage.spots([...pod.children].map(c => spotUnder(c.querySelector('.robot, .rph'), Number(c.dataset.team), 330)));
+    ctx.stage.spots([...pod.children].map(c => { const sp = spotUnder(c.querySelector('.robot, .rph'), Number(c.dataset.team), 330); sp.y -= 24; return sp; }));
     for (const c of pod.children) ctx.stage.level(Number(c.dataset.team), 0);
   });
   const cols = [...pod.children].sort((a, b) => b.dataset.rank - a.dataset.rank);
@@ -540,7 +544,8 @@ ctl.innerHTML = `<button class="primary" data-c="next">다음<span class="k">Spa
   <button data-c="reset">처음부터</button>
   <button data-c="mute">소리<span class="k">M</span></button>
   <button data-c="full">전체화면<span class="k">F</span></button>
-  <button data-c="home">게임 목록</button>`;
+  <button data-c="home">게임 목록</button>
+  <button data-c="quality" class="qmode" id="qmode" title="무대 화질: 누르면 바꿉니다"></button>`;
 let hideT = null;
 function showCtl() { ctl.classList.add('show'); document.body.classList.remove('hide-cursor'); clearTimeout(hideT); hideT = setTimeout(() => { ctl.classList.remove('show'); document.body.classList.add('hide-cursor'); }, 2500); }
 addEventListener('mousemove', showCtl);
@@ -548,10 +553,12 @@ ctl.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   cmd(b.dataset.c);
 });
+ctx.stage.onMode((m) => { const b = $('#qmode'); if (b && m) b.textContent = m.label + (m.auto ? ' · 자동' : ''); });
 $('#teamsel').addEventListener('change', (e) => net.send({ t: 'ctl', cmd: 'teams', arg: Number(e.target.value) }));
 function cmd(c) {
   sfx.ensure();
   if (c === 'mute') { sfx.toggle(); return; }
+  if (c === 'quality') { ctx.stage.cycleMode(); return; }
   if (c === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); return; }
   if (c === 'home') { location.href = '/'; return; }
   if (c === 'reset' && !confirm('점수를 지우고 처음부터 할까요? (들어온 사람은 그대로)')) return;
@@ -571,5 +578,6 @@ addEventListener('keydown', (e) => {
 
 // audio needs one click
 const gate = $('#gate');
-gate.addEventListener('click', async () => { gate.remove(); await sfx.load(); });
+if (window.__gateClicked || !gate) sfx.load();
+else gate.addEventListener('click', async () => { gate.remove(); await sfx.load(); });
 setInterval(() => { const sel = $('#teamsel'); if (sel && Number(sel.value) !== nTeams) sel.value = String(nTeams); }, 500);

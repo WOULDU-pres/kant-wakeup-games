@@ -110,8 +110,8 @@ function unmountPlay() { P = null; }
 function build(el, ctx) {
   const root = ctx.el('div', 'bp');
   root.innerHTML = `
-    <div class="bp-bg"></div><div class="bp-cone"></div>
-    <div class="bp-info bp-gl"><div><div class="lb">박자</div><div class="tempo"></div></div><div class="cnt num"></div></div>
+    <div class="bp-veil"></div><div class="bp-cone"></div>
+    <div class="bp-info glass bp-gl"><div><div class="lb">박자</div><div class="tempo"></div></div><div class="cnt num"></div></div>
     <div class="bp-stage">
       <div class="bp-pad"></div>
       <svg class="bp-svg" viewBox="-160 -160 320 320">
@@ -153,7 +153,7 @@ function drawFrame(kf, k, since) {
   const b = audible(k) ? Math.min(1, since / 380) : 1;
   P.burst.setAttribute('r', (R + 24 * b).toFixed(1));
   P.burst.style.opacity = String(audible(k) ? (1 - b) * 0.6 : 0);
-  P.cone.style.opacity = String(0.42 + 0.3 * pulse);
+  P.cone.style.opacity = String(0.45 * pulse);              // 박자마다 우리 조 조명이 한 번 숨 쉰다
 }
 
 function drawCount() {
@@ -216,7 +216,7 @@ function drawSync() {
   const g = P.ctx.gsap;
   P.msg.textContent = '팀 싱크!';
   g.killTweensOf(P.msg);
-  g.fromTo(P.cone, { opacity: 1 }, { opacity: 0.45, duration: 0.6, ease: 'power2.out' });   // 우리 조 조명이 번쩍
+  g.fromTo(P.cone, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: 'power2.out' });   // 우리 조 조명이 번쩍
   g.fromTo(P.msg, { scale: 1.4, opacity: 1 }, { scale: 1, duration: 0.3, ease: 'back.out(3)' });
   g.to(P.msg, { opacity: 0, duration: 0.25, delay: Math.max(0.3, P.c.P * 0.6 / 1000), onComplete: () => { if (P && P.msg.textContent === '팀 싱크!') { P.msg.textContent = ''; P.msg.style.opacity = ''; } } });
   P.ctx.vibrate([20, 30, 20]);
@@ -230,9 +230,8 @@ function result(el, s, ctx) {
   const me = s.g && s.g.me;
   const practice = s.round.r.practice;
   const box = ctx.el('div', 'bp-res');
-  box.innerHTML = '<div class="bp-bg"></div><div class="bp-cone"></div>';
   if (!row) { box.append(ctx.el('div', 'big', '결과를 기다리는 중')); el.append(box); return; }
-  const top = ctx.el('div', 'bp-rtop bp-gl');
+  const top = ctx.el('div', 'bp-rtop glass bp-gl');
   top.append(ctx.robot(you.team, row.rank === 1 ? 'awake' : 'sleep', 'bp-rb'));
   const rk = ctx.el('div', 'bp-rk');
   rk.innerHTML = `<div class="lb">${practice ? '연습 결과' : '우리 조'}</div><div class="ph-rank num">${row.rank}위</div><div class="bp-rl">싱크 ${row.syncs ?? 0} · 맞힌 비율 ${row.rate ?? 0}%${practice ? '' : ` · +${row.pts}점`}</div>`;
@@ -243,17 +242,17 @@ function result(el, s, ctx) {
     const st = ctx.el('div', 'bp-st');
     if (me.hAvg != null || me.gAvg != null) {
       const drift = me.hMean == null ? '' : me.hMean > 0 ? `${me.hMean}ms 늦게` : me.hMean < 0 ? `${-me.hMean}ms 빠르게` : '딱 맞게';
-      st.innerHTML = `<div class="bp-gl"><b class="num">${ms(me.gAvg)}<i>ms</i></b><span class="lb">안내 있을 때</span></div>
-        <div class="bp-gl hot"><b class="num">${ms(me.hAvg)}<i>ms</i></b><span class="lb">안내 없을 때</span></div>
+      st.innerHTML = `<div class="glass bp-gl"><b class="num">${ms(me.gAvg)}<i>ms</i></b><span class="lb">안내 있을 때</span></div>
+        <div class="glass bp-gl hot"><b class="num">${ms(me.hAvg)}<i>ms</i></b><span class="lb">안내 없을 때</span></div>
         ${drift ? `<p class="bp-drift">안내가 꺼진 뒤 평균 <b>${drift}</b> 눌렀습니다</p>` : ''}`;
     } else {
-      st.innerHTML = `<div class="bp-gl"><b class="num">${ms(me.avg)}<i>ms</i></b><span class="lb">평균 어긋남</span></div>
-        <div class="bp-gl"><b class="num">${ms(me.jit)}<i>ms</i></b><span class="lb">들쭉날쭉</span></div>`;
+      st.innerHTML = `<div class="glass bp-gl"><b class="num">${ms(me.avg)}<i>ms</i></b><span class="lb">평균 어긋남</span></div>
+        <div class="glass bp-gl"><b class="num">${ms(me.jit)}<i>ms</i></b><span class="lb">들쭉날쭉</span></div>`;
     }
     box.append(st);
     const gc = me.gc || [0, 0, 0, 0];
     const grades = ctx.el('div', 'bp-gc');
-    grades.innerHTML = [3, 2, 1, 0].map(i => `<span class="bp-gl g${i}"><b class="num">${gc[i]}</b>${GRADE[i]}</span>`).join('');
+    grades.innerHTML = [3, 2, 1, 0].map(i => `<span class="glass bp-gl g${i}"><b class="num">${gc[i]}</b>${GRADE[i]}</span>`).join('');
     box.append(grades);
   } else {
     box.append(ctx.el('p', 'bp-drift', '이번 라운드에 누른 기록이 없습니다'));

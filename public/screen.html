@@ -34,6 +34,10 @@
 <div class="ctl" id="ctl"></div>
 <div class="offline" id="offline">서버 연결이 끊겼습니다. 다시 연결하는 중…</div>
 <div class="audio-gate" id="gate"><div>화면을 한 번 클릭하면 소리가 켜지고 시작합니다</div></div>
+<script>
+// 셸 모듈(three.js 포함)이 다 불러지기 전에 누른 클릭도 놓치지 않게 여기서 먼저 받는다
+document.getElementById('gate').addEventListener('click', function (e) { window.__gateClicked = true; e.currentTarget.remove(); });
+</script>
 <script type="module" src="/core/screen-shell.js"></script>
 </body>
 </html>

@@ -49,7 +49,8 @@ function press() {
     .to(P.pad, { scale: 0.92, duration: 0.045, ease: 'power2.out', overwrite: true })
     .to(P.pad, { scale: 1, duration: 0.18, ease: 'back.out(3)' });
   gsap.fromTo(P.lit, { opacity: 0.85 }, { opacity: 0, duration: 0.22, ease: 'power2.out', overwrite: true });
-  gsap.fromTo(P.cone, { opacity: 0.9 }, { opacity: 0.5, duration: 0.26, ease: 'power2.out', overwrite: true });
+  const base = P.sig ? 0.5 : 0;   // the signal keeps the cone lit in its colour
+  gsap.fromTo(P.cone, { opacity: base + 0.4 }, { opacity: base, duration: 0.26, ease: 'power2.out', overwrite: true });
   const r = P.rings[P.ri++ % P.rings.length];
   gsap.fromTo(r, { scale: 1, opacity: 0.75 }, { scale: 1.26, opacity: 0, duration: 0.42, ease: 'power2.out', overwrite: true });
 }
@@ -75,7 +76,8 @@ function onDown(e) {
   if (!(ts > pnow - 5000 && ts <= pnow + 50)) ts = pnow;
   const sn = P.ctx.serverNow() - (pnow - ts);
   press();
-  if (!st || st.phase !== 'play' || sn < st.startAt || sn > st.endAt) return;
+  // judged by time: a tap right after the start signal counts even if this phone has not seen 'play' yet
+  if (!st || !(st.phase === 'play' || st.phase === 'count') || sn < st.startAt || sn > st.endAt) return;
   P.pend.push(Math.round(sn));
   P.times.push(ts);
   P.count++;
@@ -87,9 +89,12 @@ function onDown(e) {
 }
 function onUp(e) { if (P) P.active.delete(e.pointerId); }
 
-// send the batch; if the socket is down keep the taps (up to 1.2 s old) and try again on the next tick
+// send the batch once this phone has seen 'play' (the server takes taps only then);
+// if the socket is down keep the taps (up to 1.2 s old) and try again on the next tick
 function flush() {
   if (!P || !P.pend.length) return;
+  const st = P.ctx.state();
+  if (!st || st.phase !== 'play') return;
   const batch = P.pend.splice(0, 40);
   if (P.ctx.act({ ts: batch })) return;
   const keep = P.ctx.serverNow() - 1200;
@@ -184,6 +189,7 @@ export default {
         const was = P.sig;
         P.sig = c;
         P.root.dataset.sig = c;
+        gsap.set(P.cone, { clearProps: 'opacity' });
         P.word.textContent = c === 'g' ? '충전' : c === 'r' ? '멈춤' : WORD.signal;
         if (c) gsap.fromTo(P.word, { scale: 1.3, opacity: 0.4 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'expo.out' });
         if (c === 'r' && was) ctx.vibrate(90);

@@ -1,4 +1,4 @@
-// 디자인 시스템 B의 three.js 무대. 셸 DOM 뒤에 캔버스를 깔고 requestAnimationFrame으로 실제 시간에 맞춰 그린다.
+// 디자인 시스템 B의 three.js 무대. 셸 DOM 뒤에 캔버스를 두고 requestAnimationFrame으로 실제 시간에 맞춰 그린다.
 // 짙은 바닥(빛 웅덩이와 광택 반사), 조마다 위에서 떨어지는 볼류메트릭 스포트라이트 원뿔, 바닥에서 피어오르는 빛 입자,
 // 1위 공개 때 모든 조명이 한 조로 모이는 연출, 분위기(mood), 화면 전체 번쩍임, DOM 요소에만 거는 선택 블룸.
 // 로봇은 DOM 이미지라 무대에 넣지 않는다. WebGL이 없으면 CSS 바탕(.stage의 radial-gradient)만 남고 함수는 아무 일도 하지 않는다.
@@ -13,6 +13,11 @@
 //   st.flash(cssColor, k)              // 무대와 화면이 한 번 빛난다
 //   st.glow(el, { color, k, shape })   // 그 DOM 요소(숫자, 막대, 칸)만 블룸으로 빛나게 한다. 요소가 DOM에서 빠지면 저절로 풀린다
 //   st.unglow(el)
+//   st.mode() / st.onMode(cb) / st.cycleMode()   // 화질 단계 {name, label, auto}. cycleMode: 자동 → 높음 → 보통 → 낮음 → 가벼운 모드 → 자동
+// 화질: 시작 1.5초 뒤부터 프레임 시간을 재서 느리면(중간값 20ms 초과, 상위 20%가 28ms 초과) 한 단계씩 낮춘다.
+//   처음 14초는 1.2초마다, 그 뒤는 3초 창 두 번 연속 느릴 때만 낮춘다. 아주 빠르면(12ms 미만 15초) 한 단계 올린다.
+//   단계마다 픽셀 비율, 안개·먼지 노이즈 octave, 블룸 해상도(낮음부터 끔), 빛 입자 양, 페이지 전체 backdrop-filter 블러 세기가 바뀐다.
+//   createStage(el, { lite: true })이면 가벼운 모드로 고정해서 시작한다(셸은 큰 화면 URL의 ?lite=1을 넘긴다).
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -29,7 +34,47 @@ const MOODS = {
   result: { wall: 0.7,  cone: 1.0,  center: 0, warm: 0,   top: 300 },
   final:  { wall: 0.8,  cone: 1.0,  center: 0, warm: 0.5, top: 230 },
 };
+// 화질 단계. pr 픽셀 비율, oct 노이즈 octave(0이면 노이즈 없음), bloom 블룸 해상도(0이면 끔), part 빛 입자 비율, blur backdrop-filter 블러 배율
+const TIERS = [
+  { name: 'high', label: '화질 높음',   pr: 0.6,  oct: 3, bloom: 0.5,  part: 1,   blur: 1 },
+  { name: 'mid',  label: '화질 보통',   pr: 0.5,  oct: 2, bloom: 0.35, part: 1,   blur: 1 },
+  { name: 'low',  label: '화질 낮음',   pr: 0.4,  oct: 1, bloom: 0,    part: 0.6, blur: 0.5 },
+  { name: 'lite', label: '가벼운 모드', pr: 0.33, oct: 0, bloom: 0,    part: 0.4, blur: 0.25 },
+];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+// 페이지의 모든 backdrop-filter 블러를 배율만큼 줄인다(코어와 게임 CSS 모두). 원래 값은 기억해 두었다가 1이면 되돌린다
+const blurOrig = new Map();
+let blurFactor = 1, blurWatch = false;
+function eachBlurRule(list, fn) {
+  for (const r of list) {
+    if (r.cssRules && !(r instanceof CSSStyleRule)) { eachBlurRule(r.cssRules, fn); continue; }
+    if (!(r instanceof CSSStyleRule)) continue;
+    const v = r.style.getPropertyValue('backdrop-filter') || r.style.getPropertyValue('-webkit-backdrop-filter');
+    if (blurOrig.has(r) || (v && v.includes('blur('))) fn(r, v);
+  }
+}
+function applyBlur() {
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = sh.cssRules; } catch { continue; }
+    eachBlurRule(rules, (r, v) => {
+      if (!blurOrig.has(r)) blurOrig.set(r, v);
+      const o = blurOrig.get(r);
+      const nv = blurFactor === 1 ? o : o.replace(/blur\(([\d.]+)px\)/g, (m, n) => `blur(${Math.max(2, Math.round(n * blurFactor))}px)`).replace(/saturate\([^)]*\)/g, blurFactor < 0.5 ? '' : '$&').trim() || 'none';
+      r.style.setProperty('backdrop-filter', nv); r.style.setProperty('-webkit-backdrop-filter', nv);
+    });
+  }
+}
+export function setGlassBlur(f) {
+  blurFactor = f;
+  applyBlur();
+  if (!blurWatch) {   // 나중에 붙는 게임 CSS에도 적용한다
+    blurWatch = true;
+    const hook = (n) => { if (n.tagName === 'LINK') n.addEventListener('load', applyBlur); else if (n.tagName === 'STYLE') applyBlur(); };
+    document.querySelectorAll('link[rel="stylesheet"]').forEach(hook);
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(hook))).observe(document.head, { childList: true });
+  }
+}
 const io3 = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 
 const NOISE = /* glsl */`
@@ -38,7 +83,7 @@ float hash(vec3 p){ p=fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(
 float vnoise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p){ float a=.5,s=0.,n=0.; for(int i=0;i<4;i++){ if(i>=uOct) break; s+=a*vnoise(p); n+=a; p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s/max(n,1e-3)*0.94; }
+float fbm(vec3 p){ if(uOct<=0) return 0.5; float a=.5,s=0.,n=0.; for(int i=0;i<4;i++){ if(i>=uOct) break; s+=a*vnoise(p); n+=a; p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s/max(n,1e-3)*0.94; }
 `;
 
 function noop() {}
@@ -57,15 +102,21 @@ export function createStage(stageEl, opts = {}) {
   const canvas = document.createElement('canvas'); canvas.className = 'stage3d';
   let renderer;
   try {
+    // WebGL을 못 쓰는 브라우저에서 three.js가 콘솔 오류를 남기지 않게 먼저 확인한다
+    const probe = document.createElement('canvas');
+    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no webgl');
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!renderer.getContext()) throw new Error('no webgl');
   } catch (e) {
     console.warn('stage3d: WebGL 없음, CSS 바탕으로 동작', e && e.message);
-    return { spots: noop, level: noop, pulse: noop, particles: noop, focus: noop, mood: noop, flash: (c, k = 1) => domFlash(flashEl, c, k), glow: noop, unglow: noop, gl: false };
+    if (opts.lite) setGlassBlur(0.25);
+    const info = { name: 'nogl', label: opts.lite ? '무대 없음 · 가벼운 모드' : '무대 없음 · WebGL 없음', auto: false };
+    return { spots: noop, level: noop, pulse: noop, particles: noop, focus: noop, mood: noop, flash: (c, k = 1) => domFlash(flashEl, c, k), glow: noop, unglow: noop, gl: false,
+      mode: () => info, onMode: (cb) => cb(info), cycleMode: noop };
   }
   stageEl.insertBefore(canvas, stageEl.firstChild);
   stageEl.classList.add('gl');
-  let quality = 0.6;
+  let tierI = opts.lite ? TIERS.length - 1 : 0, manual = !!opts.lite, quality = TIERS[tierI].pr;
   renderer.setPixelRatio(quality);
   renderer.setSize(W, H, false);
   renderer.setClearColor(0x15171c, 1);
@@ -75,7 +126,7 @@ export function createStage(stageEl, opts = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 200);
   camera.position.set(0, 4.2, 18); camera.lookAt(0, 2.2, 0); camera.updateMatrixWorld();
-  const U = { uTime: { value: 0 }, uOct: { value: 3 }, uTop: { value: 0 }, uResY: { value: H * 0.6 } };
+  const U = { uTime: { value: 0 }, uOct: { value: TIERS[tierI].oct }, uTop: { value: 0 }, uResY: { value: H * quality } };
 
   // 뒷벽: 가장자리 #15171C에서 무대 쪽 #22283B
   const wallMat = new THREE.ShaderMaterial({
@@ -111,7 +162,7 @@ export function createStage(stageEl, opts = {}) {
           vec2 d = vW.xz - s.xy; float r = s.z;
           float pool = exp(-(d.x*d.x/(r*r*0.42) + d.y*d.y/(r*r*0.30)));
           float dz = d.y; float streak = exp(-d.x*d.x/(2.0*(0.38*r)*(0.38*r))) * exp(-max(dz,0.0)/(2.2*r)) * step(0.0, dz);
-          c += uCol[i] * s.w * (pool*0.30 + streak*0.07);
+          c += uCol[i] * s.w * (pool*0.30 + streak*0.035);
         }
         float n = fbm(vec3(vW.x*0.35+uTime*0.05, vW.z*0.5, uTime*0.04));
         c *= 0.9 + 0.2*n;
@@ -208,7 +259,7 @@ export function createStage(stageEl, opts = {}) {
   };
 
   // ---------- 상태 ----------
-  let focusTeam = null, focusFrom = 0, focusConv = 0, focusDir = 0, focusTarget = new THREE.Vector3(), focusR = 1;
+  let focusTeam = null, focusConv = 0, focusDir = 0, focusTarget = new THREE.Vector3(), focusR = 1, focusFloat = false;
   const moodCur = { ...MOODS.lobby }, moodT = { ...MOODS.lobby };
   let flashK = 0; const flashCol = new THREE.Color();
   setCenter();
@@ -242,29 +293,63 @@ export function createStage(stageEl, opts = {}) {
       if (team == null) { if (focusTeam != null) { focusTeam = null; focusDir = -1; } return; }
       const s = slots.find(x => x.active && x.team === team);
       if (!s) return;
-      focusTeam = team; focusTarget.copy(s.base); focusR = s.r; focusDir = 1;
+      focusTeam = team; focusTarget.copy(s.base); focusR = s.r; focusFloat = s.floating; focusDir = 1;
       s.pulse = Math.max(s.pulse, 0.8);
     },
     mood(name) { Object.assign(moodT, MOODS[name] || MOODS.play); if (name !== 'result' && name !== 'final') api.focus(null); },
     flash(color, k = 1) { try { flashCol.set(color); } catch { flashCol.set('#ffffff'); } flashK = Math.max(flashK, clamp(k, 0, 1.5)); domFlash(flashEl, color, k); },
     glow, unglow,
+    mode: modeInfo,
+    onMode(cb) { modeCbs.add(cb); cb(modeInfo()); },
+    cycleMode() {   // 자동 → 높음 → 보통 → 낮음 → 가벼운 모드 → 자동
+      if (!manual) { manual = true; applyTier(0); return; }
+      if (tierI === TIERS.length - 1) { manual = false; resetMeasure(); applyTier(0); return; }
+      applyTier(tierI + 1);
+    },
   };
+
+  // ---------- 화질 단계 ----------
+  const modeCbs = new Set();
+  function modeInfo() { const T = TIERS[tierI]; return { name: T.name, label: T.label, auto: !manual }; }
+  function applyTier(i) {
+    tierI = Math.max(0, Math.min(TIERS.length - 1, i));
+    const T = TIERS[tierI];
+    quality = T.pr; renderer.setPixelRatio(quality); U.uOct.value = T.oct;
+    if (gr) {
+      if (T.bloom) { gr.setPixelRatio(T.bloom); composer.setPixelRatio(T.bloom); composer.setSize(W, H); }
+      glowCanvas.style.display = T.bloom ? '' : 'none';
+    }
+    setGlassBlur(T.blur);
+    document.body.dataset.stageMode = T.name;
+    modeCbs.forEach(cb => cb(modeInfo()));
+  }
+  // 프레임 시간 재기: 처음 14초는 1.2초 창마다, 그 뒤는 3초 창 두 번 연속 느릴 때 한 단계 낮춘다
+  const T0 = performance.now();
+  let win = [], winStart = T0 + 1500, slowWins = 0, fastWins = 0;
+  function resetMeasure() { win = []; winStart = performance.now() + 800; slowWins = 0; fastWins = 0; }
+  function measure(nowMs, dms) {
+    if (manual) return;
+    if (dms > 0 && dms < 150 && nowMs > winStart) win.push(dms);
+    const early = nowMs - T0 < 14000;
+    if (nowMs - winStart < (early ? 1200 : 3000) || win.length < 20) return;
+    win.sort((a, b) => a - b);
+    const med = win[win.length >> 1], p80 = win[Math.floor(win.length * 0.8)];
+    win = []; winStart = nowMs;
+    const slow = med > 20 || p80 > 28;
+    if (slow) { slowWins++; fastWins = 0; } else if (med < 12) { fastWins++; slowWins = 0; } else { slowWins = 0; fastWins = 0; }
+    if (slow && (early || slowWins >= 2) && tierI < TIERS.length - 1) { applyTier(tierI + 1); slowWins = 0; winStart = nowMs + 500; }
+    else if (fastWins >= 5 && tierI > 0) { applyTier(tierI - 1); fastWins = 0; }
+  }
 
   // ---------- 그리기 ----------
   const up = new THREE.Vector3(0, -1, 0), tmp = new THREE.Vector3();
-  let last = performance.now(), frames = 0, acc = 0, slowRuns = 0, fastRuns = 0;
+  let last = performance.now();
   function frame(nowMs) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.1, Math.max(0.001, (nowMs - last) / 1000)); last = nowMs;
+    const dms = nowMs - last;
+    const dt = Math.min(0.1, Math.max(0.001, dms / 1000)); last = nowMs;
     const t = nowMs / 1000; U.uTime.value = t;
-    // 품질 조절: 프레임이 밀리면 픽셀 비율과 먼지 octave를 낮춘다
-    acc += dt; frames++;
-    if (frames >= 90) {
-      const avg = acc / frames * 1000; acc = 0; frames = 0;
-      if (avg > 20.5) { slowRuns++; fastRuns = 0; } else if (avg < 13) { fastRuns++; slowRuns = 0; } else { slowRuns = 0; fastRuns = 0; }
-      if (slowRuns >= 1 && quality > 0.45) { quality = Math.max(0.45, quality - 0.1); renderer.setPixelRatio(quality); U.uOct.value = quality < 0.55 ? 2 : 3; slowRuns = 0; }
-      else if (fastRuns >= 3 && quality < 0.75) { quality = Math.min(0.75, quality + 0.05); renderer.setPixelRatio(quality); U.uOct.value = quality < 0.55 ? 2 : 3; fastRuns = 0; }
-    }
+    measure(nowMs, dms);
     const k = 1 - Math.exp(-dt * 6);
     for (const key in moodCur) moodCur[key] += (moodT[key] - moodCur[key]) * k;
     // 조명 모으기
@@ -295,6 +380,8 @@ export function createStage(stageEl, opts = {}) {
       }
       const visible = L > 0.004 && (s.active || s.level > 0.005);
       const apex = new THREE.Vector3(s.base.x, 12.5, s.base.z + 1.6);
+      // 공중 목표(위쪽 줄의 로봇)로 모일 때는 조명기도 그 위로 옮겨 빛줄기가 화면을 비스듬히 가로지르지 않게 한다
+      if (!isC && conv > 0 && s.active && focusFloat) apex.lerp(new THREE.Vector3(focusTarget.x, 12.5, focusTarget.z + 1.6), conv);
       if (visible) {
         const dir = tgt.clone().sub(apex), len = dir.length(); dir.normalize();
         s.cone.position.copy(apex); s.cone.quaternion.setFromUnitVectors(up, dir); s.cone.scale.set(r * 0.85, len, r * 0.85);
@@ -309,7 +396,7 @@ export function createStage(stageEl, opts = {}) {
       const pm = s.pts.material.uniforms;
       pm.uColor.value.copy(s.color).lerp(LIGHT, 0.35); pm.uRise.value = r * 2.4; pm.uScale.value = quality / 0.6;
       if (s.active && s.rate > 0) {
-        s.acc += s.rate * dt;
+        s.acc += s.rate * TIERS[tierI].part * dt;
         const pg = s.pts.geometry, B = pg.attributes.aBirth, S0 = pg.attributes.aStart;
         let n = 0;
         while (s.acc >= 1 && n < 30) {
@@ -335,12 +422,14 @@ export function createStage(stageEl, opts = {}) {
     glowCanvas = document.createElement('canvas'); glowCanvas.className = 'stage-glow';
     stageEl.insertBefore(glowCanvas, fxEl || null);
     gr = new THREE.WebGLRenderer({ canvas: glowCanvas, antialias: false, alpha: false });
-    gr.setPixelRatio(0.5); gr.setSize(W, H, false); gr.setClearColor(0x000000, 1); gr.outputColorSpace = THREE.SRGBColorSpace;
+    const bl = TIERS[tierI].bloom || 0.35;
+    gr.setPixelRatio(bl); gr.setSize(W, H, false); gr.setClearColor(0x000000, 1); gr.outputColorSpace = THREE.SRGBColorSpace;
     srcCanvas = document.createElement('canvas'); srcCanvas.width = W / 2; srcCanvas.height = H / 2; srcCtx = srcCanvas.getContext('2d');
     srcTex = new THREE.CanvasTexture(srcCanvas); srcTex.colorSpace = THREE.SRGBColorSpace;
     const gs = new THREE.Scene(), gc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     gs.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: srcTex, toneMapped: false })));
-    composer = new EffectComposer(gr); composer.setPixelRatio(0.5); composer.setSize(W, H);
+    composer = new EffectComposer(gr); composer.setPixelRatio(bl); composer.setSize(W, H);
+    glowCanvas.style.display = TIERS[tierI].bloom ? '' : 'none';
     composer.addPass(new RenderPass(gs, gc));
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.7, 0.5, 0.0));
     composer.addPass(new OutputPass());
@@ -358,7 +447,7 @@ export function createStage(stageEl, opts = {}) {
   }
   function drawGlow() {
     if (!gr) return;
-    if (!glows.size) { if (glowDirty) { gr.clear(); glowDirty = false; } return; }
+    if (!glows.size || !TIERS[tierI].bloom) { if (glowDirty) { gr.clear(); glowDirty = false; } return; }
     const sr = stageEl.getBoundingClientRect(), sc = sr.width / W || 1, h = 0.5;   // 원본 캔버스는 절반 크기
     srcCtx.setTransform(1, 0, 0, 1, 0, 0); srcCtx.fillStyle = '#000'; srcCtx.fillRect(0, 0, srcCanvas.width, srcCanvas.height);
     for (const [el, g] of glows) {
@@ -408,7 +497,8 @@ export function createStage(stageEl, opts = {}) {
     glowDirty = true;
   }
 
+  applyTier(tierI);
   requestAnimationFrame(frame);
-  window.__stage3d = { api, slots, get quality() { return quality; }, renderer };
+  window.__stage3d = { api, slots, get quality() { return quality; }, get mode() { return modeInfo(); }, renderer };
   return api;
 }

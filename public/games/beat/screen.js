@@ -54,7 +54,6 @@ const TEXT = {
 };
 
 let M = null;                 // 지금 경기의 모델
-const onsetCache = {};        // 효과음 앞쪽 무음 길이(ms)
 
 function roundInfo(r, c) {
   return {
@@ -65,34 +64,8 @@ function roundInfo(r, c) {
 }
 
 // ---------- 메트로놈 예약 ----------
-// 효과음 파일 앞쪽 무음(mp3 인코더 지연 포함)을 재서, 소리가 실제로 들리기 시작하는 때가 박자에 오도록 앞당긴다
-function onsetMs(sfx, name) {
-  if (onsetCache[name] != null) return onsetCache[name];
-  const b = sfx.buf && sfx.buf[name];
-  if (!b) return 0;
-  const x = b.getChannelData(0);
-  let peak = 0;
-  for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
-  let i0 = 0;
-  while (i0 < x.length && Math.abs(x[i0]) < peak * 0.1) i0++;
-  return (onsetCache[name] = Math.min(80, (i0 / b.sampleRate) * 1000));
-}
-
-// 서버 시각 T에 소리가 "들리도록" sfx.at에 넘길 performance.now() 값.
-// getOutputTimestamp()는 "contextTime의 소리가 스피커로 나가는 performance 시각"을 알려 주므로 출력 지연까지 맞출 수 있다.
-// 지원하지 않으면 outputLatency + baseLatency만 뺀다.
-function perfForHeard(ctx, T, name) {
-  const sfx = ctx.sfx, a = sfx.ctx;
-  const target = ctx.perfAt(T) - onsetMs(sfx, name);
-  if (!a) return target;
-  const ts = a.getOutputTimestamp ? a.getOutputTimestamp() : null;
-  if (ts && ts.performanceTime > 0 && a.state === 'running') {
-    const ctxTime = ts.contextTime + (target - ts.performanceTime) / 1000;
-    return performance.now() + (ctxTime - a.currentTime) * 1000;   // sfx.at은 currentTime + (perf − now)로 바꾼다
-  }
-  return target - ((a.outputLatency || 0) + (a.baseLatency || 0)) * 1000;
-}
-
+// 코어 sfx.at(name, perfMs)이 스피커 출력 지연과 효과음 앞쪽 무음을 직접 빼서 perfMs에 "들리게" 맞춘다.
+// 그래서 박자 시각 T를 perfAt(T)로 바꿔 그대로 넘긴다(여기서 다시 빼면 이중 보정으로 일찍 들린다).
 function schedule(t, ctx) {
   const c = M.c;
   for (let k = Math.max(-LEAD + 1, Math.floor((t - M.T0) / c.P)); k < c.n; k++) {
@@ -102,7 +75,7 @@ function schedule(t, ctx) {
     M.sched.add(k);
     if (k >= c.guide) continue;                       // 안내가 꺼진 박자는 소리 없음
     const name = k >= 0 && k % 4 === 0 ? 'beat-strong' : 'beat-weak';
-    ctx.sfx.at(name, perfForHeard(ctx, T, name), k < 0 ? 0.7 : 1);
+    ctx.sfx.at(name, ctx.perfAt(T), k < 0 ? 0.7 : 1);
   }
 }
 

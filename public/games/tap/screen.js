@@ -4,7 +4,7 @@
 //   1. INTERPRET (top half): reads the server state on every update, remembers what it saw last, and turns
 //      changes into calls on `view`. It also plays every sound and schedules the timed ones (signal light),
 //      so a view never has to think about game rules, diffs or audio.
-//   2. DRAW (`view`, bottom half): DOM, motion and stage lights (ctx.stage). To restyle the game, replace `view`
+//   2. DRAW (`view`, bottom half): DOM, motion, stage lights and bloom (ctx.stage). To restyle the game, replace `view`
 //      with another object that has the same functions. Colours come from CSS variables only (core tokens, --tc).
 //
 // view API (team = team id 1..6, hz values are numbers; calls are idempotent unless named on…):
@@ -33,8 +33,9 @@
 //   onRedTaps(team, [pid])                  'signal': taps on red (discharge), at most 2 entries
 //   setSignal(c, changed)                   'signal': c = 'g' | 'r' | '' (not started); changed = a real switch
 //   drawIntro(artEl, key, ctx)              explainer card on the round intro panel
-//   drawResult(el, s, { title, sub, chips: [{ label, team, text }], rows: [{ team, rank, num, unit, pts }],
-//                       practice, cue }, ctx)   round result; call cue('reveal') when rows start, cue('first') for 1st
+//   drawResult(el, s, { title, sub, chips: [{ label, team, text }] }, ctx)
+//                                           round result: the core's ctx.defaultResult (glass rows, 1st focus and
+//                                           sounds) with this game's chips as `extra`
 //   drawFinal(el, s, { winner, standings: [{ team, rank, pts }], rows: [{ label, sub, hz, kind: 'human'|'robot'|'motor',
 //                      team? }], ratio, cue }, ctx)   cue('reveal'), cue('winner'), cue('motorStart'), cue('motorEnd')
 const CSS_HREF = '/games/tap/style.css';
@@ -223,12 +224,6 @@ function interpretFrame(t, ctx) {
   }
 }
 
-// "7.6Hz" → { num: '7.6', unit: 'Hz' }, "190%" → { num: '190', unit: '%' }, "±1.2Hz" → { num: '±1.2', unit: 'Hz' }
-function splitLabel(label) {
-  const m = String(label).match(/^([±+\-−]?[\d.]+)(.*)$/);
-  return m ? { num: m[1], unit: m[2] } : { num: String(label), unit: '' };
-}
-
 function resultData(s, ctx) {
   const R = s.round.r, rows = (s.result && s.result.rows) || [];
   const chips = [];
@@ -247,17 +242,7 @@ function resultData(s, ctx) {
   }
   if (top && R.key !== 'cam30') chips.push({ label: '개인 최고', team: top.team, text: `${top.name} ${top.hz}Hz` });
   const scored = s.round.list.slice(0, s.round.i + 1).filter(x => !x.practice).length;
-  return {
-    title: R.practice ? '연습 결과' : `라운드 ${scored} 결과`,
-    sub: SUBS[R.key] || '',
-    chips,
-    rows: rows.map(r => ({ team: r.team, rank: r.rank, pts: r.pts, ...splitLabel(r.label) })),
-    practice: !!R.practice,
-    cue: (n) => {
-      if (n === 'reveal') ctx.sfx.play('reveal', 0.8);
-      if (n === 'first') ctx.sfx.play(R.practice ? 'point' : 'win', 0.9);
-    },
-  };
+  return { title: R.practice ? '연습 결과' : `라운드 ${scored} 결과`, sub: SUBS[R.key] || '', chips };
 }
 
 function finalData(s, ctx) {
@@ -321,6 +306,20 @@ const view = (() => {
     return b;
   }
 
+  // bloom (ctx.stage.glow): the big Hz number in the team colour, brighter when the team is lit;
+  // the battery cells in their own colour (the colour of the current charge stage)
+  function glowHz(ln, hot) {
+    if (ln.glowHot === hot) return;
+    ln.glowHot = hot;
+    stageOf(B.ctx).glow(ln.hzv, { color: ln.t.color, k: hot ? 0.42 : 0.2 });
+  }
+  function glowCells(ln, lvl) {
+    if (ln.glowLv === lvl) return;
+    ln.glowLv = lvl;
+    const color = getComputedStyle(ln.cells[0]).backgroundColor;
+    for (const u of ln.cells) stageOf(B.ctx).glow(u, { color, k: 0.45, shape: true });
+  }
+
   function setLevel(ln, v) {
     if (Math.abs((ln.lightLv ?? -1) - v) < 0.02) return;
     ln.lightLv = v;
@@ -381,6 +380,8 @@ const view = (() => {
       blur: { v: key === 'cam30' ? 12 : 0 }, lastBlur: -1, lightLv: null, partRate: -1,
     };
     ln.qBlur = gsap.quickTo(ln.blur, 'v', { duration: 0.4, ease: 'power2.out' });
+    ln.hzv = card.querySelector('.tc-hzv');
+    ln.glowHot = null; ln.glowLv = null;
     bot.classList.toggle('is-awake', ln.awake);
     if (key === 'cam30') { ln.stageLbl.textContent = '평균 차이'; ln.pct.textContent = '-'; ln.unit.textContent = 'Hz'; }
     return ln;
@@ -449,71 +450,24 @@ const view = (() => {
     gsap.fromTo(card, { y: 40, opacity: 0, filter: 'blur(10px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out', delay: 0.5 });
   }
 
-  // ---------- round result: winner under a spotlight, glass rank rows ----------
+  // ---------- round result: the core's glass rows, plus this game's chips ----------
   function drawResult(el, s, data, ctx) {
     killIntro();
-    const rows = data.rows;
-    if (!rows.length) return;
-    const n = rows.length, big = n <= 4;
-    const H = big ? 172 : 124, GAP = big ? 18 : 12;
-    const top0 = Math.round((1080 - (n * H + (n - 1) * GAP)) / 2) + 20;
-    const wrap = ctx.el('div', `tap-res${big ? '' : ' compact'}`);
-    const win = rows[0].team, wt = ctx.team(win);
-    wrap.innerHTML = `<div class="tr-head"><div class="tr-label">${data.title}</div><div class="tr-win">${wt.name}</div></div>`;
-    const wb = robotBox(ctx, win, 'tb-bot tr-hero is-awake');
-    ctx.teamVars(wb, wt);
-    wb.style.cssText += ';left:330px;top:440px;width:420px;height:420px';
-    wrap.append(wb);
-    const foot = ctx.el('div', 'tr-foot');
+    let extra = null;
     if (data.chips.length) {
-      const chips = ctx.el('div', 'tr-chips');
+      extra = ctx.el('div', 'tr-chips');
       for (const c of data.chips) {
         const d = ctx.el('div', 'glass tr-chip');
         if (c.team) { ctx.teamVars(d, ctx.team(c.team)); d.dataset.team = c.team; }
         d.innerHTML = `<span></span><b></b>`;
         d.querySelector('span').textContent = c.label;
         d.querySelector('b').textContent = c.text;
-        chips.append(d);
+        extra.append(d);
       }
-      foot.append(chips);
     }
-    foot.append(ctx.el('div', 'tr-sub', data.sub));
-    wrap.append(foot);
-    const rowEls = rows.map((r, i) => {
-      const t = ctx.team(r.team);
-      const d = ctx.teamVars(ctx.el('div', 'glass rrow' + (r.rank === 1 ? ' first' : '')), t);
-      d.dataset.team = r.team;
-      d.style.cssText += `;top:${top0 + i * (H + GAP)}px;height:${H}px`;
-      d.innerHTML = `<i class="tc-lit"></i><div class="rk">${r.rank}위</div><div class="rb"></div>
-        <div class="rn"><div><i></i>${t.name}</div>${data.practice ? '' : `<small>+${r.pts}점</small>`}</div>
-        <div class="rh"><b class="num"></b><span class="u"></span></div>${r.rank === 1 ? '<div class="shine"><i></i></div>' : ''}`;
-      d.querySelector('.rb').append(ctx.robot(r.team, r.rank === 1 ? 'awake' : 'sleep', 'robot'));
-      d.querySelector('.rh b').textContent = r.num;
-      d.querySelector('.rh .u').textContent = r.unit;
-      wrap.append(d);
-      return d;
-    });
-    el.append(wrap);
-
-    const st = stageOf(ctx);
-    st.spots([{ team: win, x: 540, y: 860, w: 520 }]);
-    st.level(win, 0.25);
-    const tl = gsap.timeline({ delay: 0.25 });
-    tl.from(wrap.querySelector('.tr-label'), { y: 20, opacity: 0, duration: 0.4, ease: 'expo.out' })
-      .add(() => data.cue('reveal'), 0.1);
-    gsap.set(rowEls, { opacity: 0 });
-    gsap.set([wb, wrap.querySelector('.tr-win')], { opacity: 0 });
-    const order = rowEls.map((d, i) => i).reverse();
-    order.forEach((i, k) => {
-      const at = 0.35 + k * 0.38;
-      tl.fromTo(rowEls[i], { opacity: 0, y: 30, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.5, ease: 'expo.out' }, at)
-        .fromTo(rowEls[i].querySelector('.tc-lit'), { opacity: 0.9 }, { opacity: 0.25, duration: 0.6 }, at);
-    });
-    const tf = 0.35 + (n - 1) * 0.38 + 0.15;
-    tl.add(() => { data.cue('first'); st.focus(win); st.level(win, 1); st.pulse(win, 1); }, tf)
-      .fromTo([wb, wrap.querySelector('.tr-win')], { opacity: 0, y: 30, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', stagger: 0.08 }, tf)
-      .fromTo(wrap.querySelector('.rrow.first .shine i'), { x: -200 }, { x: 900, duration: 0.9, ease: 'power2.inOut' }, tf + 0.15)
-      .from(foot, { y: 20, opacity: 0, duration: 0.5, ease: 'expo.out' }, tf + 0.4);
+    ctx.defaultResult(el, s, { title: data.title, sub: data.sub, extra });
+    const n = (s.result && s.result.rows.length) || 0;
+    if (extra) gsap.from(extra.children, { y: 20, opacity: 0, duration: 0.45, stagger: 0.1, ease: 'expo.out', delay: 0.8 + n * 0.34 });
   }
 
   // ---------- final: winner, standings, Hz comparison ----------
@@ -571,7 +525,7 @@ const view = (() => {
     }
     // Hz comparison: the motor bar runs the whole width
     const TW = 1240;
-    const tc = tw + 1.2;
+    const tc = tw + 0.5;
     tl.fromTo(cmp, { opacity: 0, y: 50, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out' }, tc);
     [...cmp.querySelectorAll('.hc-row')].forEach((r, i) => {
       const v = Number(r.dataset.hz), w = Math.max(6, (v / 1000) * TW);
@@ -586,7 +540,11 @@ const view = (() => {
         tl.add(() => data.cue('motorStart'), t0 + 0.2)
           .fromTo(bar, { width: 6 }, { width: w, duration: 1.3, ease: 'expo.in' }, t0 + 0.2)
           .fromTo(o, { v: 0 }, { v: 1000, duration: 1.3, ease: 'expo.in', onUpdate: () => { val.textContent = `${Math.round(o.v)}Hz`; } }, t0 + 0.2)
-          .add(() => { data.cue('motorEnd'); st.flash(token('--gold'), 0.35); }, t0 + 1.5)
+          .add(() => {
+            data.cue('motorEnd'); st.flash(token('--gold'), 0.35);
+            // bloom only on the ratio: a glow on the bar would wash out the 1000Hz written inside it
+            const em = cmp.querySelector('.hc-cap em'); if (em) st.glow(em, { color: token('--gold'), k: 0.4 });
+          }, t0 + 1.5)
           .from(cmp.querySelector('.hc-cap'), { opacity: 0, y: 10, filter: 'blur(8px)', duration: 0.5, ease: 'expo.out' }, t0 + 1.6);
       } else {
         tl.from(bar, { width: 0, duration: 0.45, ease: 'power3.out' }, t0 + 0.1)
@@ -620,7 +578,11 @@ const view = (() => {
       const st = stageOf(ctx);
       st.focus(null);
       st.spots(teams.map((t, i) => ({ team: t.id, x: g.cx[i], y: FEET, w: Math.round(g.S * 1.25) })));
-      for (const ln of Object.values(B.lanes)) { setLevel(ln, key === 'cam30' ? 0.4 : 0.25); setParticles(ln, 0); }
+      for (const ln of Object.values(B.lanes)) {
+        setLevel(ln, key === 'cam30' ? 0.4 : 0.25); setParticles(ln, 0);
+        glowHz(ln, false);
+        if (key === 'charge' || key === 'signal') glowCells(ln, 0);
+      }
     },
 
     setLive(on, instant) {
@@ -692,6 +654,7 @@ const view = (() => {
       ln.qHz(Math.round(hz));
       ln.qMeter(Math.min(1, hz / 60));
       ln.per.textContent = `1인 ${per.toFixed(1)}Hz`;
+      glowHz(ln, hz >= 30 || ln.awake);
       if (B.key === 'practice') setLevel(ln, 0.25 + 0.5 * Math.min(1, hz / 40));
       setParticles(ln, B.live ? hz * 0.8 : 0);
     },
@@ -710,6 +673,7 @@ const view = (() => {
       ln.inBand = state === 'in';
       ln.bot.classList.toggle('in-band', ln.inBand);
       ln.card.classList.toggle('in-band', ln.inBand);
+      glowHz(ln, ln.inBand);
       setLevel(ln, state === 'idle' ? 0.4 : ln.inBand ? 1 : 0.35 + 0.4 * (1 - Math.min(1, d / 15)));
       setParticles(ln, B.live ? hz5 * 0.6 : 0);
     },
@@ -735,6 +699,7 @@ const view = (() => {
       const ln = B && B.lanes[team]; if (!ln) return;
       ln.frac = frac; ln.lvl = lvl;
       ln.card.dataset.lv = Math.min(4, lvl);
+      glowCells(ln, Math.min(4, lvl));
       ln.stageLbl.textContent = lvl > 0 ? `${lvl + 1}단` : '';
       ln.pct.textContent = bat < 0 ? Math.round(bat * 100) : Math.floor(frac * 100);
       ln.card.classList.toggle('neg', bat < 0);

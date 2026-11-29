@@ -45,13 +45,13 @@ with sync_playwright() as p:
     sc.evaluate("window.__ctx.send('round', 1)"); time.sleep(0.8)
     sc.keyboard.press('Space')                       # → countdown
     ph.wait_for_selector('.tp-btn', timeout=5000); time.sleep(0.8)
-    ph.evaluate(TAP, [['pointerdown', 1], ['pointerup', 1]] * 5)
+    ph.evaluate(TAP, [['pointerdown', 1], ['pointerup', 1]] * 5); time.sleep(0.2)
     ok(ph.evaluate(COUNT) == 0, 'taps during the 3-2-1 countdown are not counted')
     sc.wait_for_function("window.__ctx.state().phase === 'play'", timeout=8000); time.sleep(0.3)
 
-    ph.evaluate(TAP, [['pointerdown', 1], ['pointerdown', 2], ['pointerdown', 3]])
+    ph.evaluate(TAP, [['pointerdown', 1], ['pointerdown', 2], ['pointerdown', 3]]); time.sleep(0.2)   # the count is drawn on the next frame
     ok(ph.evaluate(COUNT) == 2, f'three fingers down at once → 2 taps (got {ph.evaluate(COUNT)})')
-    ph.evaluate(TAP, [['pointerup', 1], ['pointerdown', 3]])
+    ph.evaluate(TAP, [['pointerup', 1], ['pointerdown', 3]]); time.sleep(0.2)
     ok(ph.evaluate(COUNT) == 3, f'after one finger lifts, the third finger counts → 3 (got {ph.evaluate(COUNT)})')
     ph.evaluate(TAP, [['pointerup', 2], ['pointerup', 3]])
     for i in range(20):

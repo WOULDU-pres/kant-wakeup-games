@@ -131,7 +131,9 @@ export function mount(el, info, ctx) {
     const bot = ctx.teamVars(ctx.el('div', 'bs-bot sleep'), tc);
     bot.style.left = `${cx - L.bot / 2}px`; bot.style.top = `${L.floor - L.bot}px`;
     bot.style.width = bot.style.height = `${L.bot}px`;
-    bot.append(ctx.robot(t.id, 'sleep', 'img'));
+    const bod = ctx.el('div', 'bod');                 // 뛰는 몸(바닥 그림자는 .bs-bot에 남는다)
+    bod.append(ctx.robot(t.id, 'sleep', 'img'));
+    bot.append(ctx.el('div', 'floorshadow'), bod);
     root.append(bot);
 
     const card = ctx.teamVars(ctx.el('div', 'bs-card bs-gl glass'), tc);
@@ -147,7 +149,7 @@ export function mount(el, info, ctx) {
     for (let k = 0; k < info.n; k++) cells.append(ctx.el('s'));
     root.append(card);
     V.cards[t.id] = {
-      id: t.id, el: card, bot, cv: card.querySelector('canvas'), lamps: card.querySelector('.lamps'), sc: card.querySelector('.sc b'),
+      id: t.id, el: card, bot, bod, cv: card.querySelector('canvas'), lamps: card.querySelector('.lamps'), sc: card.querySelector('.sc b'),
       ecg: card.querySelector('.ecg'), cells: [...cells.children], step: 0, awake: false, taps: [], w: 0, h: 0,
       lit: { v: LV.sleep },
     };
@@ -274,14 +276,12 @@ function setCount(C, n, instant) {
   const cell = C.cells[n - 1];
   if (cell) g.fromTo(cell, { scaleY: 1.8 }, { scaleY: 1, duration: 0.35, ease: 'back.out(3)' });
   g.fromTo(C.sc, { y: -10, opacity: 0.4 }, { y: 0, opacity: 1, duration: 0.3, ease: 'power3.out' });
-  const img = C.bot.querySelector('.img, .rph');
-  if (img) {
-    g.killTweensOf(img, 'y,scaleY');                  // 깨어나는 트윈(scale, filter)은 건드리지 않는다
-    g.timeline()
-      .to(img, { y: -26, duration: 0.14, ease: 'power2.out' })
-      .to(img, { y: 0, duration: 0.16, ease: 'power2.in' })
-      .fromTo(img, { scaleY: 0.86, transformOrigin: '50% 100%' }, { scaleY: 1, transformOrigin: '50% 100%', duration: 0.3, ease: 'back.out(3)' });
-  }
+  // 몸(.bod)이 뛴다. 깨어나는 효과는 안쪽 그림(.img)에 걸려 있어 서로 끊지 않는다
+  g.killTweensOf(C.bod);
+  g.timeline()
+    .to(C.bod, { y: -26, duration: 0.14, ease: 'power2.out' })
+    .to(C.bod, { y: 0, duration: 0.16, ease: 'power2.in' })
+    .fromTo(C.bod, { scaleY: 0.86, transformOrigin: '50% 100%' }, { scaleY: 1, transformOrigin: '50% 100%', duration: 0.3, ease: 'back.out(3)' });
 }
 
 // 첫 싱크: 잠든 로봇이 깨고 그 조 조명이 켜진다
@@ -289,7 +289,7 @@ function wake(C, instant) {
   C.awake = true;
   C.bot.classList.remove('sleep');
   const img = X.robot(C.id, 'awake', 'img');
-  C.bot.querySelector('.img, .rph')?.replaceWith(img);
+  C.bod.replaceChildren(img);
   if (V.guide) {
     light('level', C.id, LV.awake);
     if (instant) { C.lit.v = LV.awake; C.el.style.setProperty('--lit', String(LV.awake)); }
@@ -400,7 +400,7 @@ export function result(el, R, ctx) {
       ${rv ? '<div class="drift"></div>' : ''}
       <div class="sv"><div><b class="num">${row.syncs}</b><span class="lb">싱크</span></div><div><b class="num">${row.rate}</b><span class="lb">맞힌 %</span></div></div>
       ${stats}<div class="pt num">${R.practice ? '' : `+${row.pts}<small>점</small>`}</div>`;
-    r.querySelector('.th').append(ctx.robot(row.team, row.rank === 1 ? 'awake' : 'sleep', 'img'));
+    r.querySelector('.th').append(ctx.robot(row.team, row.syncs > 0 ? 'awake' : 'sleep', 'img'));   // 판에서처럼 한 번이라도 싱크하면 깬 그림
     if (rv) driftStrip(r.querySelector('.drift'), rv, row.team, ctx, 0.5 + (n - 1 - i) * 0.22 + 0.3);
     list.append(r);
   });

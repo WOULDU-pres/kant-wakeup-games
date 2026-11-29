@@ -69,7 +69,8 @@ function resetAttempt(at) {
 }
 
 export default {
-  meta: { title: '반응속도로 지연·지터 재기', sub: '폰이 초록으로 바뀌면 바로 누르세요' },
+  // countdown word: gold '시작' stays apart from the green '지금!' signal; taps before the first wait are ignored anyway
+  meta: { title: '반응속도로 지연·지터 재기', sub: '폰이 초록으로 바뀌면 바로 누르세요', goText: '시작', goColor: 'var(--gold)' },
 
   intro(art, R, ctx) { View.drawIntro(art, R.key, ctx); },
 
@@ -149,7 +150,7 @@ export default {
     const teamRts = {};
     for (const d of g.dots || []) (teamRts[d[1]] = teamRts[d[1]] || []).push(d[2]);
     View.drawResult(el, {
-      key, metric: key === 'r2' ? 'jit' : 'lat', practice: !!R.practice, kicker: R.practice ? '연습' : `라운드 ${scored}`,
+      key, metric: key === 'r2' ? 'jit' : 'lat', practice: !!R.practice, kicker: R.practice ? '' : `라운드 ${scored}`,
       title: R.practice ? '연습 결과' : `${R.title} 결과`, sub: SUB[key] || '',
       rows: s.result.rows, teamRts, cls: g.cls ?? null, r1cls: g.r1 ? g.r1.mean : null,
     }, ctx, s);
