@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end run of one game: big screen + one real phone page + N bot phones, screenshots of every phase.
 
-  python3 test/e2e.py <game> [--bots 19] [--teams 4] [--out _work/shots/<game>] [--port 8820] [--phone-js FILE]
+  python3 test/e2e.py <game> [--bots 19] [--teams 4] [--out _work/shots/<game>] [--port 8820] [--base https://…] [--phone-js FILE]
 
 Needs the server running (node server.mjs). Prints console errors from both pages.
 --phone-js: a JS file evaluated in the phone page once play starts (to simulate the real phone's taps).
@@ -16,12 +16,13 @@ ap.add_argument('--bots', type=int, default=19)
 ap.add_argument('--teams', type=int, default=4)
 ap.add_argument('--port', type=int, default=int(os.environ.get('PORT', 8820)))
 ap.add_argument('--out')
+ap.add_argument('--base', help='deployed server, e.g. https://kant-wakeup-games.onrender.com (default: localhost:PORT)')
 ap.add_argument('--phone-js')
 a = ap.parse_args()
 ROOT = Path(__file__).resolve().parent.parent
 out = Path(a.out or ROOT / '_work' / 'shots' / a.game)
 out.mkdir(parents=True, exist_ok=True)
-base = f'http://localhost:{a.port}'
+base = (a.base or f'http://localhost:{a.port}').rstrip('/')
 errors = []
 
 def snap(page, name):
@@ -38,6 +39,7 @@ with sync_playwright() as p:
     code = sc.evaluate('window.__ctx.code()')
     print('room', code)
     env = dict(os.environ, TEAMS=str(a.teams), PORT=str(a.port))
+    if a.base: env['HOST'] = base.replace('http', 'ws', 1) + '/ws'
     bots = subprocess.Popen(['node', str(ROOT / 'test' / 'bots.mjs'), code, str(a.bots), a.game], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, device_scale_factor=2)
