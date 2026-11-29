@@ -1,0 +1,23 @@
+/* motion-hwjoo kit: styles for the SVG pieces that kit.js effects act on. Colors come from CSS variables
+   (--human, --agent, --line, --ink, --muted, --bad, ...) that the host page defines. */
+.n-box{fill:#fff;stroke:var(--line);stroke-width:1.5}
+.n-ko{font-size:19px;font-weight:700;fill:var(--ink);letter-spacing:-.3px}
+.n-en{font-size:12px;font-weight:500;fill:var(--muted);font-family:var(--mono)}
+.ring{fill:none;stroke:var(--line);stroke-width:2}
+.spoke{stroke-width:3;stroke-linecap:round}
+.bg-grid{opacity:.6}
+.spin-a{fill:none;stroke:var(--agent);stroke-width:2.2;stroke-linecap:round;opacity:.45}
+.spin-h{fill:var(--agent);opacity:.45}
+.spoke.h{stroke:var(--human)} .spoke.a{stroke:var(--agent)}
+.hub-h{fill:var(--human)} .hub-a{fill:var(--agent)}
+.hub-t{font-size:16px;font-weight:700;fill:#fff;letter-spacing:-.2px}
+.chip-a rect{fill:var(--agent-s);stroke:var(--agent);stroke-width:1.5}
+.chip-a text{font-size:15px;font-weight:800;fill:var(--agent)}
+.chip-e rect{fill:var(--bad-soft);stroke:var(--bad);stroke-width:1.5}
+.chip-e text{font-size:13px;font-weight:700;fill:var(--bad)}
+.dash{stroke:var(--muted-soft);stroke-width:1.5;stroke-dasharray:4 4;fill:none}
+.tag{font-size:14px;font-weight:700;fill:var(--muted)}
+.arrow{fill:none;stroke-width:2.2;stroke-linecap:round}
+.arrow.h{stroke:var(--human)} .arrow.a{stroke:var(--agent)}
+.alabel{font-size:13px;font-weight:700}
+.alabel.h{fill:var(--primary-active)} .alabel.a{fill:var(--agent)}

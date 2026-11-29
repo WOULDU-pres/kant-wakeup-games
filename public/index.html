@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아침 잠깨기 게임</title>
+<link rel="stylesheet" href="/core/core.css">
+<link rel="icon" href="data:,">
+<style>
+  body { min-height: 100vh; padding: 72px 80px; background: radial-gradient(120% 70% at 50% 0%, var(--bg-stage) 0%, var(--bg) 62%) fixed; position: relative; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; left: 50%; top: -60px; width: 900px; height: 80vh; margin-left: -450px; pointer-events: none; z-index: -1;
+    clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(255,243,226,.16), rgba(255,243,226,0)); filter: blur(30px); }
+  h1 { font-size: 64px; font-weight: 900; letter-spacing: -0.035em; }
+  p.lead { font-size: 22px; color: var(--mute); font-weight: 600; margin-top: 12px; }
+  .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 28px; margin-top: 40px; }
+  .card { display: block; text-decoration: none; color: inherit; overflow: hidden; transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .card:hover { transform: translateY(-4px); border-color: rgba(242,199,122,.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 40px -12px rgba(242,199,122,.35); }
+  .card .img { aspect-ratio: 16/9; background: rgba(255,255,255,.04); }
+  .card .img img { width: 100%; height: 100%; object-fit: cover; }
+  .card .body { padding: 22px 26px 26px; }
+  .card .day { font-size: 15px; font-weight: 700; letter-spacing: .28em; color: var(--gold); }
+  .card h2 { font-size: 34px; font-weight: 900; margin-top: 10px; letter-spacing: -0.02em; }
+  .card .sub { font-size: 18px; color: var(--mute); font-weight: 600; margin-top: 8px; line-height: 1.45; }
+  .opts { margin-top: 30px; font-size: 15px; letter-spacing: .28em; color: var(--mute); font-weight: 700; display: flex; gap: 14px; align-items: center; }
+  .opts select { font: inherit; letter-spacing: 0; font-size: 18px; color: var(--ink); background: var(--glass); border: 1px solid var(--glass-line); border-radius: 12px; padding: 8px 14px; }
+</style>
+</head>
+<body>
+<h1>아침 잠깨기 게임</h1>
+<p class="lead">게임을 고르면 큰 화면에 입장 QR이 뜹니다.</p>
+<div class="opts">팀 수 <select id="nt"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+<div class="games" id="games"></div>
+<script type="module">
+const DAY = { tap: '12/2(수)', beat: '12/3(목)', react: '12/4(금)' };
+const ORDER = ['tap', 'beat', 'react'];
+const list = await (await fetch('/api/games')).json();
+list.sort((a, b) => (ORDER.indexOf(a.id) + 99) % 99 - (ORDER.indexOf(b.id) + 99) % 99);
+const box = document.getElementById('games');
+const nt = document.getElementById('nt');
+for (const g of list) {
+  const a = document.createElement('a');
+  a.className = 'card glass';
+  a.innerHTML = `<div class="img"><img src="/assets/img/kv-${g.id}.png" onerror="this.remove()"></div>
+    <div class="body"><div class="day">${DAY[g.id] || ''}</div><h2>${g.title}</h2><div class="sub">${(g.sub || '').replace(/<br>/g, ' ')}</div></div>`;
+  a.href = `/screen/${g.id}`;
+  a.onclick = (e) => { e.preventDefault(); sessionStorage.removeItem('room:' + g.id); location.href = `/screen/${g.id}?teams=${nt.value}`; };
+  box.append(a);
+}
+</script>
+</body>
+</html>

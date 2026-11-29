@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>잠깨기 게임</title>
+<link rel="stylesheet" href="/core/core.css">
+<link rel="stylesheet" href="/vendor/kit/kit.css">
+<script src="/vendor/gsap/gsap.min.js"></script>
+<script src="/vendor/gsap/CustomEase.min.js"></script>
+<script src="/vendor/gsap/CustomWiggle.min.js"></script>
+<script src="/vendor/gsap/CustomBounce.min.js"></script>
+<script src="/vendor/gsap/EasePack.min.js"></script>
+<script src="/vendor/gsap/DrawSVGPlugin.min.js"></script>
+<script src="/vendor/gsap/MotionPathPlugin.min.js"></script>
+<script src="/vendor/gsap/MorphSVGPlugin.min.js"></script>
+<script src="/vendor/gsap/Physics2DPlugin.min.js"></script>
+<script src="/vendor/gsap/ScrambleTextPlugin.min.js"></script>
+<script src="/vendor/gsap/SplitText.min.js"></script>
+<script src="/vendor/gsap/Flip.min.js"></script>
+<script>gsap.registerPlugin(CustomEase, CustomWiggle, CustomBounce, DrawSVGPlugin, MotionPathPlugin, MorphSVGPlugin, Physics2DPlugin, ScrambleTextPlugin, SplitText, Flip);</script>
+<script src="/vendor/kit/kit.js"></script>
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+<link rel="icon" href="data:,">
+</head>
+<body class="screen">
+<div class="stage" id="stage">
+  <div class="hdr" id="hdr"></div>
+  <div class="timer" id="timer"><i></i></div>
+  <div class="tleft num" id="tleft"></div>
+  <div class="layer" id="main"></div>
+  <div class="fx" id="fx"></div>
+</div>
+<div class="ctl" id="ctl"></div>
+<div class="offline" id="offline">서버 연결이 끊겼습니다. 다시 연결하는 중…</div>
+<div class="audio-gate" id="gate"><div>화면을 한 번 클릭하면 소리가 켜지고 시작합니다</div></div>
+<script type="module" src="/core/screen-shell.js"></script>
+</body>
+</html>

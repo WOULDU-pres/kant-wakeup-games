@@ -1,0 +1,8 @@
+[
+  { "id": 1, "name": "1조", "color": "#E07A5F", "ink": "#312322", "robot": "로봇팔" },
+  { "id": 2, "name": "2조", "color": "#6E8FC4", "ink": "#1F2632", "robot": "휴머노이드" },
+  { "id": 3, "name": "3조", "color": "#8FB287", "ink": "#242C28", "robot": "로봇 개" },
+  { "id": 4, "name": "4조", "color": "#D9B15A", "ink": "#302B21", "robot": "모바일 로봇" },
+  { "id": 5, "name": "5조", "color": "#9C7FB0", "ink": "#26232F", "robot": "드론" },
+  { "id": 6, "name": "6조", "color": "#4FA3A0", "ink": "#1A292C", "robot": "탐사 로봇" }
+]

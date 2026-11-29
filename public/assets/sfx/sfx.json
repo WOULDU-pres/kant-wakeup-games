@@ -1,0 +1,92 @@
+{
+  "join": {
+    "file": "join.mp3",
+    "dur": 0.29,
+    "gain": 0.6
+  },
+  "count": {
+    "file": "count.mp3",
+    "dur": 0.34,
+    "gain": 0.8
+  },
+  "go": {
+    "file": "go.mp3",
+    "dur": 0.86,
+    "gain": 1.0
+  },
+  "end": {
+    "file": "end.mp3",
+    "dur": 0.57,
+    "gain": 0.8
+  },
+  "reveal": {
+    "file": "reveal.mp3",
+    "dur": 2.13,
+    "gain": 0.8
+  },
+  "win": {
+    "file": "win.mp3",
+    "dur": 2.08,
+    "gain": 1.0
+  },
+  "point": {
+    "file": "point.mp3",
+    "dur": 0.45,
+    "gain": 0.5
+  },
+  "whoosh": {
+    "file": "whoosh.mp3",
+    "dur": 0.29,
+    "gain": 0.7
+  },
+  "charge": {
+    "file": "charge.mp3",
+    "dur": 0.91,
+    "gain": 0.8
+  },
+  "wake": {
+    "file": "wake.mp3",
+    "dur": 1.95,
+    "gain": 0.9
+  },
+  "beat-strong": {
+    "file": "beat-strong.mp3",
+    "dur": 0.24,
+    "gain": 0.8
+  },
+  "beat-weak": {
+    "file": "beat-weak.mp3",
+    "dur": 0.25,
+    "gain": 0.8
+  },
+  "heart": {
+    "file": "heart.mp3",
+    "dur": 0.55,
+    "gain": 1.0
+  },
+  "sync": {
+    "file": "sync.mp3",
+    "dur": 1.25,
+    "gain": 0.9
+  },
+  "miss": {
+    "file": "miss.mp3",
+    "dur": 0.39,
+    "gain": 0.6
+  },
+  "ready": {
+    "file": "ready.mp3",
+    "dur": 0.87,
+    "gain": 0.8
+  },
+  "green": {
+    "file": "green.mp3",
+    "dur": 0.6,
+    "gain": 1.0
+  },
+  "false": {
+    "file": "false.mp3",
+    "dur": 0.38,
+    "gain": 0.8
+  }
+}
