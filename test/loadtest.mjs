@@ -1,5 +1,5 @@
 // Load test against a running server (local or deployed): one fake big screen + N bot phones play one tap round.
-//   node test/loadtest.mjs https://kant-wakeup-games.onrender.com [n=20] [game=tap]
+//   node test/loadtest.mjs https://kant-games.onrender.com [n=20] [game=tap]
 // Reports: ping round trip (ms), state messages per second per client, gaps between server ticks (ms).
 import WebSocket from 'ws';
 

@@ -16,7 +16,7 @@ ap.add_argument('--bots', type=int, default=19)
 ap.add_argument('--teams', type=int, default=4)
 ap.add_argument('--port', type=int, default=int(os.environ.get('PORT', 8820)))
 ap.add_argument('--out')
-ap.add_argument('--base', help='deployed server, e.g. https://kant-wakeup-games.onrender.com (default: localhost:PORT)')
+ap.add_argument('--base', help='deployed server, e.g. https://kant-games.onrender.com (default: localhost:PORT)')
 ap.add_argument('--phone-js')
 a = ap.parse_args()
 ROOT = Path(__file__).resolve().parent.parent
