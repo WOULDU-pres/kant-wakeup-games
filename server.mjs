@@ -1,6 +1,7 @@
 // KANT 아침 잠깨기 게임 서버: static files + WebSocket rooms.
 //   node server.mjs                 → http://localhost:8820
 //   PORT=8820 PUBLIC_URL=https://… node server.mjs   (PUBLIC_URL: address phones use, shown under the QR)
+//   ADMIN_PASSWORD=… turns on /admin (which games the first page shows); without it /admin is off
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import * as F from './lib/flow.mjs';
+import { makeVisibility, makeAuth, SCHEDULE } from './lib/visibility.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(ROOT, 'public');
@@ -15,6 +17,8 @@ const PORT = Number(process.env.PORT || 8820);
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 const TEAMS = JSON.parse(fs.readFileSync(path.join(PUB, 'core/teams.json'), 'utf8'));
 const TICK_MS = 50;
+const VIS = makeVisibility(ROOT);
+const AUTH = makeAuth(process.env.ADMIN_PASSWORD);
 
 // ---------- games ----------
 const GAMES = {};
@@ -93,6 +97,41 @@ const MIME = {
   '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff2': 'font/woff2', '.ico': 'image/x-icon',
 };
 
+const byDay = (a, b) => (SCHEDULE[a.id] || '9').localeCompare(SCHEDULE[b.id] || '9');
+const gameInfo = (g) => ({ id: g.id, title: g.title, sub: g.sub || '', rounds: g.rounds.map(r => r.title) });
+function json(res, code, body) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+function readBody(req) {
+  return new Promise((resolve) => {
+    let b = '';
+    req.on('data', (c) => { b += c; if (b.length > 10000) req.destroy(); });
+    req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch { resolve({}); } });
+  });
+}
+// /api/admin  GET: every game with its switch.  POST { on: { tap: true, … } }: save switches.  POST { reset: true }: back to the date table.
+// The password comes in the x-admin-password header.
+async function admin(req, res) {
+  const ip = String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const r = AUTH.check(ip, req.headers['x-admin-password']);
+  if (r === 'off') return json(res, 503, { error: 'off' });
+  if (r === 'locked') return json(res, 429, { error: 'locked' });
+  if (r === 'bad' || r === 'none') return json(res, 401, { error: r });
+  if (req.method === 'POST') {
+    const b = await readBody(req);
+    if (b.reset) VIS.clear();
+    else if (b.on && typeof b.on === 'object') VIS.set(Object.fromEntries(Object.keys(GAMES).map(id => [id, !!b.on[id]])));
+    else return json(res, 400, { error: 'body' });
+  } else if (req.method !== 'GET') return json(res, 405, { error: 'method' });
+  const on = VIS.state(Object.keys(GAMES));
+  return json(res, 200, {
+    source: VIS.source(), savedAt: VIS.savedAt(),
+    games: Object.values(GAMES).sort(byDay)
+      .map(g => ({ ...gameInfo(g), day: SCHEDULE[g.id] || null, on: on[g.id] })),
+  });
+}
+
 function serveFile(res, file) {
   fs.stat(file, (err, st) => {
     if (!err && st.isDirectory()) return serveFile(res, path.join(file, 'index.html'));
@@ -116,10 +155,13 @@ const server = http.createServer(async (req, res) => {
       return res.end(svg);
     } catch { res.writeHead(400); return res.end(); }
   }
+  if (p === '/admin' || p === '/admin/') return serveFile(res, path.join(PUB, 'admin.html'));
   if (p === '/api/games') {
-    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
-    return res.end(JSON.stringify(Object.values(GAMES).map(g => ({ id: g.id, title: g.title, sub: g.sub || '', rounds: g.rounds.map(r => r.title) }))));
+    // only the games switched on for the first page (all of them with a correct admin password)
+    const on = VIS.state(Object.keys(GAMES));
+    return json(res, 200, Object.values(GAMES).filter(g => on[g.id]).sort(byDay).map(gameInfo));
   }
+  if (p === '/api/admin') return admin(req, res);
   if (p === '/api/config') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
     return res.end(JSON.stringify({ publicUrl: PUBLIC_URL }));

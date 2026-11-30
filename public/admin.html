@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>관리자 · 아침 잠깨기 게임</title>
+<link rel="stylesheet" href="/core/core.css">
+<link rel="icon" href="data:,">
+<style>
+  body { min-height: 100vh; padding: 64px 72px; background: radial-gradient(120% 70% at 50% 0%, var(--bg-stage) 0%, var(--bg) 62%) fixed; }
+  .kicker { font-size: 15px; font-weight: 700; letter-spacing: .28em; color: var(--gold); }
+  h1 { font-size: 52px; font-weight: 900; letter-spacing: -0.035em; margin-top: 10px; }
+  .wrap { max-width: 980px; }
+  .login { margin-top: 36px; max-width: 460px; padding: 30px 32px; }
+  .login label { display: block; font-size: 17px; font-weight: 700; color: var(--mute); }
+  .login .row { display: flex; gap: 12px; margin-top: 14px; }
+  input[type=password] { flex: 1; min-width: 0; font: inherit; font-size: 26px; letter-spacing: .3em; color: var(--ink); background: rgba(0,0,0,.25);
+    border: 1px solid var(--glass-line); border-radius: 14px; padding: 12px 16px; outline: none; }
+  input[type=password]:focus { border-color: rgba(242,199,122,.7); }
+  button, .btn { font: inherit; font-size: 18px; font-weight: 800; color: #1B1A17; background: var(--gold); border: 0; border-radius: 14px; padding: 12px 22px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  button.ghost, .btn.ghost { color: var(--ink); background: var(--glass); border: 1px solid var(--glass-line); }
+  .msg { min-height: 24px; margin-top: 12px; font-size: 16px; font-weight: 700; color: var(--bad); }
+  .bar { margin-top: 30px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 17px; color: var(--mute); font-weight: 600; }
+  .status { margin-top: 26px; display: flex; gap: 14px; align-items: baseline; font-size: 17px; color: var(--mute); font-weight: 600; }
+  .bar select { font: inherit; font-size: 17px; color: var(--ink); background: var(--glass); border: 1px solid var(--glass-line); border-radius: 12px; padding: 8px 12px; }
+  .list { margin-top: 22px; display: grid; gap: 16px; }
+  .game { display: grid; grid-template-columns: 200px 1fr auto auto; gap: 24px; align-items: center; padding: 16px 22px 16px 16px; transition: border-color .2s, opacity .2s; }
+  .game.off { opacity: .62; }
+  .game.on { border-color: rgba(242,199,122,.55); }
+  .game .img { aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.04); }
+  .game .img img { width: 100%; height: 100%; object-fit: cover; }
+  .game .day { font-size: 14px; font-weight: 700; letter-spacing: .2em; color: var(--mute); }
+  .game h2 { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; margin-top: 6px; }
+  .game .rounds { font-size: 15px; color: var(--mute); font-weight: 600; margin-top: 6px; }
+  .sw { display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; font-size: 17px; font-weight: 800; }
+  .sw input { display: none; }
+  .sw .track { width: 62px; height: 34px; border-radius: 17px; background: rgba(255,255,255,.14); position: relative; transition: background .2s; }
+  .sw .track::after { content: ''; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); transition: transform .2s; }
+  .sw input:checked + .track { background: var(--ok); }
+  .sw input:checked + .track::after { transform: translateX(28px); }
+  .sw .lbl { width: 54px; }
+  .saved { font-size: 15px; color: var(--ok); font-weight: 700; min-width: 80px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) {
+    body { padding: 32px 18px; }
+    h1 { font-size: 36px; }
+    .login { padding: 22px 20px; max-width: none; }
+    .bar { gap: 10px; font-size: 15px; }
+    .bar .btn, .bar button { font-size: 15px; padding: 10px 14px; }
+    .game { grid-template-columns: 96px 1fr; gap: 12px 14px; padding: 12px; }
+    .game h2 { font-size: 20px; }
+    .game .day, .game .rounds { font-size: 13px; }
+    .game .sw { grid-column: 1 / 2; }
+    .game .btn { grid-column: 2 / 3; justify-self: end; font-size: 15px; padding: 10px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">관리자</div>
+  <h1>게임 공개 설정</h1>
+
+  <form class="login glass" id="login">
+    <label for="pw">비밀번호</label>
+    <div class="row"><input type="password" id="pw" inputmode="numeric" autocomplete="current-password" autofocus><button type="submit">들어가기</button></div>
+    <div class="msg" id="lmsg"></div>
+  </form>
+
+  <div id="panel" hidden>
+    <div class="bar">
+      팀 수 <select id="nt"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select>
+      <a class="btn ghost" href="/" target="_blank">첫 화면 보기</a>
+      <button class="ghost" id="reset">날짜표로 되돌리기</button>
+      <button class="ghost" id="out">나가기</button>
+    </div>
+    <div class="status"><span id="src"></span><span class="saved" id="saved"></span></div>
+    <div class="list" id="list"></div>
+  </div>
+</div>
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+const dayLabel = (d) => { if (!d) return ''; const [y, m, dd] = d.split('-').map(Number); return `${m}/${dd}(${WEEK[new Date(y, m - 1, dd).getDay()]})`; };
+let pw = sessionStorage.getItem('kant-admin') || '';
+let games = [];
+
+async function call(body) {
+  const r = await fetch('/api/admin', {
+    method: body ? 'POST' : 'GET',
+    headers: { 'x-admin-password': pw, ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  return { status: r.status, data };
+}
+const ERR = { 401: '비밀번호가 틀렸습니다', 429: '여러 번 틀려서 10분 동안 막혔습니다', 503: '서버에 관리자 비밀번호가 설정되지 않았습니다' };
+
+async function enter() {
+  const { status, data } = await call();
+  if (status !== 200) {
+    sessionStorage.removeItem('kant-admin');
+    $('#panel').hidden = true; $('#login').hidden = false;
+    $('#lmsg').textContent = pw ? (ERR[status] || '서버에 연결하지 못했습니다') : '';
+    return;
+  }
+  sessionStorage.setItem('kant-admin', pw);
+  $('#login').hidden = true; $('#panel').hidden = false;
+  draw(data);
+}
+
+function draw(data) {
+  games = data.games;
+  const n = games.filter(g => g.on).length;
+  $('#src').textContent = data.source === 'manual'
+    ? `첫 화면에 ${n}개가 보입니다. 저장한 설정입니다.`
+    : `첫 화면에 ${n}개가 보입니다. 저장한 설정이 없어 날짜표대로입니다.`;
+  $('#reset').hidden = data.source !== 'manual';
+  const box = $('#list'); box.innerHTML = '';
+  for (const g of games) {
+    const row = document.createElement('div');
+    row.className = `game glass ${g.on ? 'on' : 'off'}`;
+    row.innerHTML = `<div class="img"><img src="/assets/img/kv-${g.id}.png" onerror="this.remove()"></div>
+      <div><div class="day">${dayLabel(g.day)}</div><h2>${g.title}</h2><div class="rounds">${g.rounds.join(', ')}</div></div>
+      <label class="sw"><input type="checkbox" ${g.on ? 'checked' : ''}><span class="track"></span><span class="lbl">${g.on ? '공개' : '숨김'}</span></label>
+      <a class="btn ghost" href="/screen/${g.id}">큰 화면 열기</a>`;
+    row.querySelector('input').onchange = (e) => save(g.id, e.target.checked);
+    row.querySelector('a').onclick = (e) => { e.preventDefault(); sessionStorage.removeItem('room:' + g.id); location.href = `/screen/${g.id}?teams=${$('#nt').value}`; };
+    box.append(row);
+  }
+}
+
+async function save(id, on) {
+  const next = Object.fromEntries(games.map(g => [g.id, g.id === id ? on : g.on]));
+  const { status, data } = await call({ on: next });
+  if (status !== 200) return enter();
+  draw(data);
+  $('#saved').textContent = '저장했습니다';
+  clearTimeout(save.t); save.t = setTimeout(() => { $('#saved').textContent = ''; }, 1800);
+}
+
+$('#login').onsubmit = (e) => { e.preventDefault(); pw = $('#pw').value.trim(); enter(); };
+$('#reset').onclick = async () => { const { status, data } = await call({ reset: true }); if (status === 200) draw(data); else enter(); };
+$('#out').onclick = () => { sessionStorage.removeItem('kant-admin'); pw = ''; $('#pw').value = ''; enter(); };
+enter();
+</script>
+</body>
+</html>
