@@ -381,7 +381,7 @@ export function result(el, R, ctx) {
   X = ctx;
   const n = R.rows.length, rv = R.reveal, g = ctx.gsap;
   const wrap = ctx.el('div', 'bs-res' + (n >= 5 ? ' many' : '') + (rv ? ' r3' : ''));
-  wrap.innerHTML = `<div class="lb">${R.practice ? '연습 결과' : '라운드 결과'}</div><div class="sub">${R.text.score}</div>`;
+  wrap.innerHTML = `<div class="lb">${R.practice ? '연습 결과' : R.single ? '결과' : '라운드 결과'}</div><div class="sub">${R.text.score}</div>`;
   const first = R.rows[0];
   const hero = ctx.teamVars(ctx.el('div', 'bs-hero'), ctx.team(first.team));
   hero.append(ctx.robot(first.team, 'awake', 'img'));

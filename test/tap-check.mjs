@@ -27,7 +27,7 @@ function makeRoom(teamSizes, offline = {}) {
   return room;
 }
 function start(room, key) {
-  const r = game.rounds.find(x => x.key === key);
+  const r = game.allRounds.find(x => x.key === key);
   room.flow.startAt = NOW; room.flow.endAt = NOW + r.dur; room.flow.phase = 'play';
   game.roundStart(room, r);
   return r;

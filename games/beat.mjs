@@ -8,16 +8,19 @@
 
 import { LEAD, JUDGE_AFTER, cfgOf, beatAt, grade, maxDev, stat } from '../public/games/beat/judge.mjs';
 
-const ROUNDS = [
+// Played: one round, '1Hz 심장박동'. The other rounds still work; put a key back in PLAY to use it.
+const PLAY = ['r1'];
+const ALL_ROUNDS = [
   { key: 'p', title: '박자 익히기', practice: true, bpm: 60, beats: 10,
     rules: ['원이 고리에 닿는 순간 누르세요', '화면 아무 데나 눌러도 됩니다', '전원이 맞히면 팀 싱크'] },
   { key: 'r1', title: '1Hz 심장박동', bpm: 60, beats: 16,
-    rules: ['60BPM은 1초에 한 번, 1Hz', '주기 1000ms에 맞춰 누르세요', '팀 싱크 한 번에 10점'] },
+    rules: ['원이 고리에 닿는 순간 누르세요', '60BPM은 1초에 한 번, 1Hz', '전원이 맞히면 팀 싱크, 한 번에 10점'] },
   { key: 'r2', title: '빨라진 심장', bpm: 90, beats: 20,
     rules: ['90BPM은 1초에 1.5번, 1.5Hz', '주기가 667ms로 짧아집니다', '끝까지 팀 박자를 지키세요'] },
   { key: 'r3', title: '보이지 않는 박자', bpm: 72, beats: 16, guide: 4,
     rules: ['72BPM, 주기 833ms', '처음 4박자만 소리와 원이 나옵니다', '그다음은 팀이 박자를 지키세요'] },
 ].map(r => ({ ...r, dur: Math.round((LEAD + r.beats) * 60000 / r.bpm) }));
+const ROUNDS = PLAY.map(k => ALL_ROUNDS.find(r => r.key === k));
 
 // ---------- helpers ----------
 const Tk = (g, k) => beatAt(g.c, g.T0, k);
@@ -68,6 +71,7 @@ export default {
   title: '우리 팀 심장박동',
   sub: '팀 전원이 같은 박자에 맞춰 누르기',
   rounds: ROUNDS,
+  allRounds: ALL_ROUNDS,
 
   create() {
     return { c: null, startAt: 0, T0: 0, ri: -1, taps: {}, beats: [], judged: -1, shown: {}, upto: 0, reveal: null, revealRi: -1, me: {}, hist: {} };

@@ -178,7 +178,7 @@ function result(el, s, ctx) {
     team: r.team, rank: r.rank, pts: r.pts, label: r.label, syncs: r.syncs ?? 0, rate: r.rate ?? 0,
     avg: r.avg ?? null, jit: r.jit ?? null, gAvg: r.gAvg ?? null, hAvg: r.hAvg ?? null, hMean: r.hMean ?? null,
   }));
-  View.result(el, { practice: !!s.round.r.practice, rows, reveal: rv || null, text: { score: TEXT.score, legend: rv ? TEXT.legendHidden : TEXT.legend }, s }, ctx);
+  View.result(el, { practice: !!s.round.r.practice, single: s.round.scoredN === 1, rows, reveal: rv || null, text: { score: TEXT.score, legend: rv ? TEXT.legendHidden : TEXT.legend }, s }, ctx);
 }
 
 function final(el, s, ctx) {

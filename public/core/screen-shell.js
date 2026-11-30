@@ -141,7 +141,7 @@ function updateHeader() {
   else {
     rc.style.visibility = 'visible';
     const scored = R.list.slice(0, R.i + 1).filter(x => !x.practice).length;
-    rc.innerHTML = R.r.practice ? `<b>연습</b> · ${R.r.title}` : `<b>라운드 ${scored}/${R.scoredN}</b> · ${R.r.title}`;
+    rc.innerHTML = R.r.practice ? `<b>연습</b> · ${R.r.title}` : R.scoredN === 1 ? `<b>단판 승부</b> · ${R.r.title}` : `<b>라운드 ${scored}/${R.scoredN}</b> · ${R.r.title}`;
   }
   mj.style.visibility = S.phase === 'lobby' ? 'hidden' : 'visible';
   hdr.querySelector('.gtitle').style.visibility = S.phase === 'lobby' ? 'hidden' : 'visible';
@@ -294,7 +294,7 @@ function buildIntro(L) {
   const scored = S.round.list.slice(0, S.round.i + 1).filter(x => !x.practice).length;
   const wrap = el('div', 'intro');
   const left = el('div');
-  left.innerHTML = `<div class="rlabel ${R.practice ? 'practice' : ''}">${R.practice ? '연습 라운드' : `라운드 ${scored}`}</div>
+  left.innerHTML = `<div class="rlabel ${R.practice ? 'practice' : ''}">${R.practice ? '연습 라운드' : S.round.scoredN === 1 ? '단판 승부' : `라운드 ${scored}`}</div>
     <div class="rtitle">${R.title}</div>
     <ul class="rules">${(R.rules || []).map(x => `<li>${x}</li>`).join('')}</ul>`;
   const art = el('div', 'art');

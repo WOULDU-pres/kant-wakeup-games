@@ -16,16 +16,19 @@ const CLOSE_GRACE = 400;   // wait this long after closeAt for messages in fligh
 
 const durFor = (n) => LEAD + n * (WIN + FP_MEAN) + TAIL;
 
-const ROUNDS = [
+// Played: one round, '빠르게'. The other rounds still work; put a key back in PLAY to use it.
+const PLAY = ['r1'];
+const ALL_ROUNDS = [
   { key: 'p', title: '연습', practice: true, trials: 3, score: 'lat', pen: 100,
     rules: ['폰이 초록으로 바뀌면 바로 누르기', '초록 전에 누르면 부정 출발', '시도 3번, 점수 없음'] },
   { key: 'r1', title: '빠르게', trials: 6, score: 'lat', pen: 100,
-    rules: ['초록이 뜨면 최대한 빨리 누르기', '평균 반응 시간이 짧은 팀 승리', '부정 출발·놓침은 벌점 100ms'] },
+    rules: ['폰이 초록으로 바뀌면 최대한 빨리 누르기', '초록 전에 누르면 부정 출발', '평균 반응 시간이 짧은 팀 승리', '부정 출발·놓침은 벌점 100ms'] },
   { key: 'r2', title: '일정하게', trials: 6, score: 'jit', pen: 50,
     rules: ['매번 같은 빠르기로 누르기', '반응 시간이 고른 팀 승리', '빨라도 들쭉날쭉하면 집니다'] },
   { key: 'r3', title: '판단 추가', trials: 8, score: 'lat', pen: 100, red: true,
     rules: ['초록이면 누르고 빨강이면 참기', '빨강에 누르면 벌점 100ms', '평균 반응 시간이 짧은 팀 승리'] },
 ].map(r => ({ ...r, dur: Math.round(durFor(r.trials)), lowerWins: true, unit: 'ms' }));
+const ROUNDS = PLAY.map(k => ALL_ROUNDS.find(r => r.key === k));
 
 // record codes (also sent to phones)
 const OK = 1, EARLY = 2, MISS = 3, WRONG = 4, HELD = 5;
@@ -154,6 +157,7 @@ export default {
   title: '반응속도로 지연·지터 재기',
   sub: '폰이 초록으로 바뀌면 바로 누르세요',
   rounds: ROUNDS,
+  allRounds: ALL_ROUNDS,
 
   create() { return { R: null, hist: {} }; },
 
@@ -234,7 +238,7 @@ export default {
     if (f.phase === 'final') {
       const simple = [...(H.r1 ? H.r1.all : []), ...(H.r2 ? H.r2.all : [])];
       const base = simple.length ? simple : (H.p ? H.p.all : []);
-      return { final: { lat: r1(mean(base)), latN: base.length, judge: H.r3 ? H.r3.mean : null } };
+      return { final: { lat: r1(mean(base)), latN: base.length, judge: H.r3 ? H.r3.mean : null, latNote: H.r1 && H.r2 ? '1·2라운드' : '' } };
     }
     const R = cur(room);
     if (!R) {

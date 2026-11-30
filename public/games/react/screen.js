@@ -150,7 +150,7 @@ export default {
     const teamRts = {};
     for (const d of g.dots || []) (teamRts[d[1]] = teamRts[d[1]] || []).push(d[2]);
     View.drawResult(el, {
-      key, metric: key === 'r2' ? 'jit' : 'lat', practice: !!R.practice, kicker: R.practice ? '' : `라운드 ${scored}`,
+      key, metric: key === 'r2' ? 'jit' : 'lat', practice: !!R.practice, kicker: R.practice ? '' : s.round.scoredN === 1 ? '단판 승부' : `라운드 ${scored}`,
       title: R.practice ? '연습 결과' : `${R.title} 결과`, sub: SUB[key] || '',
       rows: s.result.rows, teamRts, cls: g.cls ?? null, r1cls: g.r1 ? g.r1.mean : null,
     }, ctx, s);
@@ -159,6 +159,6 @@ export default {
   final(el, s, ctx) {
     ctx.sfx.play('reveal');
     const F = (s.g && s.g.final) || {};
-    View.drawFinal(el, { standings: s.standings || [], lat: F.lat ?? null, latN: F.latN || 0, judge: F.judge ?? null }, ctx, s);
+    View.drawFinal(el, { standings: s.standings || [], lat: F.lat ?? null, latN: F.latN || 0, judge: F.judge ?? null, latNote: F.latNote ?? '1·2라운드', single: s.round && s.round.scoredN === 1 }, ctx, s);
   },
 };

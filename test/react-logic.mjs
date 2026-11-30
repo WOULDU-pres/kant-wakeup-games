@@ -3,7 +3,8 @@
 // people connected at the signal and at the close), presses on red, out-of-window messages, mean/SD, penalties
 // divided by the number of people present, rounding, viewPlayer/viewScreen shapes, history for round 3.
 import assert from 'node:assert/strict';
-import game from '../games/react.mjs';
+import gameMod from '../games/react.mjs';
+const game = { ...gameMod, rounds: gameMod.allRounds };   // test every round, also the ones not played now
 
 let NOW = 1_000_000;
 Date.now = () => NOW;

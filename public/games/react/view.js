@@ -416,7 +416,7 @@ const View = {
   drawFinal(el, m, ctx) {
     const st = m.standings || [];
     const root = ctx.el('div', 'rx-final');
-    root.innerHTML = `<div class="rx-rhead"><div class="rx-label gold">세 라운드 점수 합계</div><h2>최종 순위</h2></div>`;
+    root.innerHTML = `<div class="rx-rhead"><div class="rx-label gold">${m.single ? '단판 승부' : '세 라운드 점수 합계'}</div><h2>최종 순위</h2></div>`;
     if (st.length > 3) root.querySelector('.rx-rhead').append(ctx.el('div', 'rx-others', st.slice(3).map(r => `<span class="rx-glass">${r.rank}위 ${ctx.team(r.team).name} <b class="num">${r.pts}점</b></span>`).join('')));
     // podium: robots on the floor in their spotlights, glass cards below
     const POD = [{ i: 1, x: 250 }, { i: 0, x: 540 }, { i: 2, x: 830 }];
@@ -441,7 +441,7 @@ const View = {
     const P = (ms) => pct(ms, axMax);
     const rowsC = [
       { k: 'robot', cap: '로봇 제어 주기', val: '1', note: '1000Hz', ms: 1 },
-      { k: 'human', cap: '우리 반 평균 지연', val: lat != null ? `${lat}` : '–', note: '1·2라운드', ms: lat || 0 },
+      { k: 'human', cap: '우리 반 평균 지연', val: lat != null ? `${lat}` : '–', note: m.latNote ?? '1·2라운드', ms: lat || 0 },
     ];
     if (judge != null) rowsC.push({ k: 'judge', cap: '판단까지 하면', val: `${judge}`, note: '3라운드', ms: judge });
     let ticks = '';

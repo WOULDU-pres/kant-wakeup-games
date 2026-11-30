@@ -192,7 +192,7 @@ function buildIntro(L) {
   const R = S.round.r;
   const scored = S.round.list.slice(0, S.round.i + 1).filter(x => !x.practice).length;
   const pad = el('div', 'ph-pad');
-  pad.innerHTML = `<div class="glass ph-card"><div class="ph-label" style="color:${R.practice ? 'var(--mute)' : 'var(--gold)'}">${R.practice ? '연습 라운드' : `라운드 ${scored}`}</div><h1>${R.title}</h1>
+  pad.innerHTML = `<div class="glass ph-card"><div class="ph-label" style="color:${R.practice ? 'var(--mute)' : 'var(--gold)'}">${R.practice ? '연습 라운드' : S.round.scoredN === 1 ? '단판 승부' : `라운드 ${scored}`}</div><h1>${R.title}</h1>
     <ul class="ph-rules">${(R.rules || []).map(x => `<li>${x}</li>`).join('')}</ul></div>
     <p class="m" style="margin-top:18px;text-align:center">시작 신호를 기다려 주세요.</p>`;
   L.append(pad);

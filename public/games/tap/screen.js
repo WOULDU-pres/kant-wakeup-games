@@ -242,7 +242,7 @@ function resultData(s, ctx) {
   }
   if (top && R.key !== 'cam30') chips.push({ label: '개인 최고', team: top.team, text: `${top.name} ${top.hz}Hz` });
   const scored = s.round.list.slice(0, s.round.i + 1).filter(x => !x.practice).length;
-  return { title: R.practice ? '연습 결과' : `라운드 ${scored} 결과`, sub: SUBS[R.key] || '', chips };
+  return { title: R.practice ? '연습 결과' : s.round.scoredN === 1 ? `${R.title} 결과` : `라운드 ${scored} 결과`, sub: SUBS[R.key] || '', chips };
 }
 
 function finalData(s, ctx) {

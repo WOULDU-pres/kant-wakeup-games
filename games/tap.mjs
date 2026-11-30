@@ -17,16 +17,19 @@ const TARGET = 30;       // round 3 target on the 5-person basis
 const BAND = 2;          // round 3: within ±2Hz counts as "on target"
 const WARMUP = 1500;     // ms; round 3 deviation is measured after the window has filled
 
-const rounds = [
+// Played: one round, '전력 충전'. The other rounds still work (screen, phone, bots, tests); put a key back in PLAY to use it.
+const PLAY = ['charge'];
+const allRounds = [
   { key: 'practice', title: '연습', dur: 8000, practice: true, unit: 'Hz',
     rules: ['버튼을 마음껏 눌러 보세요', '1초에 누른 횟수가 내 Hz입니다', '손가락은 2개까지 셉니다'] },
   { key: 'charge', title: '전력 충전', dur: 20000, unit: 'Hz',
-    rules: ['많이 누를수록 배터리가 찹니다', '100%가 되면 로봇이 깨어납니다', '점수는 1인 평균 Hz입니다'] },
+    rules: ['많이 누를수록 배터리가 찹니다', '100%가 되면 로봇이 깨어납니다', '점수는 1인 평균 Hz(1초에 누른 횟수)', '손가락은 2개까지 셉니다'] },
   { key: 'signal', title: '신호등 충전', dur: 20000, unit: '%',
     rules: ['초록 불에 누르면 충전됩니다', '빨간 불에 누르면 방전됩니다', '점수는 1인 기준 충전량입니다'] },
   { key: 'cam30', title: '30Hz 맞추기', dur: 15000, unit: 'Hz', lowerWins: true,
     rules: ['팀 합계를 30Hz로 유지하세요', '1인 6Hz씩이면 5명이 30Hz', '30Hz와 차이가 작은 팀이 1등'] },
 ];
+const rounds = PLAY.map(k => allRounds.find(r => r.key === k));
 
 const r1 = (x) => Math.round(x * 10) / 10;
 
@@ -63,6 +66,7 @@ export default {
   title: '연타 Hz 대결',
   sub: '1초에 몇 번 누를 수 있을까요? 손가락으로 Hz를 만들어 로봇을 깨웁니다',
   rounds,
+  allRounds,
 
   create(room) {
     return {
